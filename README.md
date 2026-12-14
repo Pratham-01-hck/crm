@@ -6,6 +6,9 @@ and scores it from 0 to 100. The CRM shows who is worth a call today.
 
 Built with **Django 5.2, Postgres 17, n8n and Google Gemini**, all running in Docker.
 
+**[Project overview](docs/PROJECT_OVERVIEW.md):** who it's for, how a lead moves through the system,
+what has been built so far and what comes next.
+
 ![Pipeline board](docs/screenshots/board-light.png)
 
 **Deal page:** the AI's score with the reasons behind it, the timeline, tasks and stage controls.
