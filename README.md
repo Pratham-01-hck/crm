@@ -1,52 +1,152 @@
-# CRM
+# CRM with AI lead scoring
 
-A multi-workspace CRM built with Django + HTMX and Postgres, with n8n doing the automation
-(lead intake, AI scoring, Gmail reply logging).
+A multi-workspace CRM for coaches, consultants and small agencies. Leads arrive on their own
+from website forms, LinkedIn and Facebook ads. An AI pipeline built in **n8n** researches each one
+and scores it from 0 to 100. The CRM shows who is worth a call today.
 
-Design doc: https://claude.ai/artifact/W3yHUbfZg2oFtNhmfe3TNM
+Built with **Django 5.2, Postgres 17, n8n and Google Gemini**, all running in Docker.
 
-## Run it on your PC
+![Pipeline board](docs/screenshots/board-light.png)
+
+<details>
+<summary>Dark mode and login screen</summary>
+
+![Pipeline board, dark mode](docs/screenshots/board-dark.png)
+![Login screen](docs/screenshots/login.png)
+
+</details>
+
+## What it does
+
+- **Lead intake API.** One endpoint takes leads from any source. Each email is stored once: a repeat lead
+  fills in only the details that were missing and keeps its open deal. Retries are safe, so the same
+  `lead_id` is never saved twice.
+- **AI qualification.** Gemini reads the lead's message and the company's website, then rates buying intent,
+  budget, fit with your ideal customer and how clear the requirements are. The score is computed **in
+  code** from those ratings, not guessed by the model, so it is consistent and explainable.
+- **Pipeline board.** Seven stages from *New* to *Won/Lost*. In each column the best leads come first.
+  The stats row shows open deals, pipeline value, hot leads and tasks due today.
+- **Automatic follow-ups.** Every scored lead gets a follow-up task: hot leads within 24 hours, warm within
+  3 days, cold within 2 weeks. Leads the AI could not score get a review task.
+- **Audit trail.** Every automation step writes to an event log with a request id, so any lead can be traced
+  from the web form to the follow-up task. Failures go to a dedicated n8n error workflow.
+- **Multi-workspace.** Each business gets its own workspace, and a link between two workspaces' records is
+  refused when it is saved.
+- **Light and dark mode**, which follows the system setting.
+
+## How it works
+
+```mermaid
+flowchart LR
+    F[Website / LinkedIn / Facebook ads] -->|POST webhook + API key| WF1
+    subgraph n8n
+      WF1[WF1 Intake<br/>validate, dedupe] --> WF2[WF2 Qualify<br/>website research + Gemini]
+      WF2 --> WF3[WF3 Assign<br/>task + sheet copy]
+      E[Error handler]
+    end
+    WF1 & WF2 & WF3 -->|REST /api/v1, bearer token| CRM[(Django CRM<br/>Postgres)]
+    WF3 --> GS[Google Sheet copy]
+    E --> CRM
+    U[You] -->|browser| CRM
+```
+
+1. **WF1, intake.** Checks the API key, validates and normalises the lead, saves it with `POST /api/v1/leads`
+   and answers the form with `201 created` or `200 duplicate`. Only new deals go on to scoring.
+2. **WF2, qualification.** Loads the contact, your price range and your ideal customer profile from the CRM.
+   For a business email address it reads the company homepage. Gemini then returns strict JSON, which is
+   validated before the score is calculated and saved.
+3. **WF3, assignment.** Creates the follow-up task in the CRM, then copies the lead to a Google Sheet.
+
+### Scoring
+
+| Signal | Points | How it is judged |
+|---|---:|---|
+| Buying intent | 30 | timeline, urgency, asks for a call or pricing |
+| Budget | 25 | a stated budget, compared with your price range |
+| Fit with your ideal customer | 20 | what the lead says plus the company website |
+| Requirements clarity | 15 | how specific the need is |
+| Engagement | 10 | phone given, company given, message length |
+
+Each AI rating (high / medium / low / none / unknown) converts to a share of its points.
+**Hot** is 80–100, **warm** 50–79, **cold** 0–49. If the AI output is missing or invalid, the lead is
+marked *unscored* and gets a review task. The model is told to use only the text it is given and to answer
+`unknown` when there is no evidence, so it never invents facts about a company.
+
+## Engineering notes
+
+- **API** (Django REST Framework). Each workspace gets its own bearer tokens, stored only as SHA-256 hashes.
+  Every response has the same shape, `{status, code, request_id, message, errors?}`, plus an `X-Request-Id`
+  header.
+
+  | Endpoint | Purpose |
+  |---|---|
+  | `POST /api/v1/leads` | save a lead (dedupe by email, replay-safe by `lead_id`) |
+  | `GET /api/v1/contacts/{id}/qualification-context` | everything the AI needs about a contact |
+  | `PATCH /api/v1/contacts/{id}/company` | save company website findings |
+  | `POST /api/v1/contacts/{id}/qualifications` | save an AI score (idempotent per `request_id`) |
+  | `POST /api/v1/tasks` | create a follow-up task (no duplicate open tasks) |
+  | `POST /api/v1/events` | append to the automation event log |
+
+- **Safe under retries and races.** Unique constraints apply per workspace. A clash between two requests
+  creating the same contact is retried once, and n8n retries cannot create duplicate rows.
+- **Workspace isolation.** All data models share a base model. Its manager filters by workspace, and its
+  `save()` refuses a link to another workspace's record.
+- **Tests.** 42 tests cover the API contract, dedupe and replay, workspace separation, the lead import
+  and the board.
+- **Security.** Secrets live only in `.env`. The app runs as a non-root user. On the server, Caddy serves
+  HTTPS and exposes only the app and the lead webhook; the n8n editor is reached through an SSH tunnel.
+
+## Run it locally
 
 Needs Docker Desktop.
 
 ```sh
-cp .env.example .env        # then set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
+cp .env.example .env                 # set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
 docker compose up -d --build
+docker compose exec app python manage.py seed_demo --password choose-a-password
 ```
 
-Open http://127.0.0.1:8000, sign up, and you land on an empty pipeline board.
-Locally, the CRM uses your existing n8n; the compose file's own n8n only starts on the server.
-
-Useful commands:
+Open http://127.0.0.1:8000 and log in as `demo@example.com` with the password you chose. The demo
+workspace is filled with fictional leads. Run `seed_demo --reset` to rebuild it. You can also sign up
+to start with an empty workspace.
 
 ```sh
-docker compose run --rm app python manage.py test              # run the tests
-docker compose run --rm app python manage.py makemigrations    # after changing models
-docker compose run --rm app python manage.py createsuperuser   # admin login for /admin
+docker compose exec app python manage.py test                      # run the tests
+docker compose exec app python manage.py import_leads leads.json   # move leads from an old n8n table
 docker compose logs -f app
-docker compose down                                            # stop (data is kept)
+docker compose down                                                # stop (data is kept)
 ```
 
-## Run it on the server (Oracle Cloud)
+## Deploy (single server)
 
 ```sh
-# .env: DJANGO_DEBUG=0, CRM_ALLOW_SIGNUP=0 (after you sign up), CRM_DOMAIN, DJANGO_ALLOWED_HOSTS,
+# .env: DJANGO_DEBUG=0, CRM_ALLOW_SIGNUP=0, CRM_DOMAIN, DJANGO_ALLOWED_HOSTS,
 #       DJANGO_CSRF_TRUSTED_ORIGINS=https://<domain>, N8N_ENCRYPTION_KEY
 docker compose -f docker-compose.yml --profile server up -d --build
 ```
 
-Caddy serves HTTPS and exposes only the web app and `/webhook/*` (n8n lead intake).
-The n8n editor is reached through an SSH tunnel to port 5678.
+The `server` profile adds n8n and Caddy. Caddy gets the HTTPS certificate automatically.
 
-## Layout
+## Project layout
 
 ```
-app/            Django project
+app/
   config/       settings, urls
   accounts/     users (log in with email)
-  workspaces/   workspaces, memberships, the per-workspace data filter
-  templates/    HTML + HTMX
+  workspaces/   workspaces, memberships, API tokens, the per-workspace data filter, demo data
+  contacts/     contacts and companies
+  deals/        deals, pipeline stages, lead intake service
+  scoring/      AI qualifications
+  activities/   timeline, tasks, automation event log
+  api/          REST API for n8n
+  templates/    server-rendered HTML
   tests/
-n8n/workflows/  exported n8n workflows
-scripts/        backups and one-off data moves
+docs/screenshots/
 ```
+
+## Roadmap
+
+- Contacts, deal detail, tasks and activity screens; settings for your price range and ideal customer
+- Gmail sync: replies are logged on the contact's timeline and move the deal to *Replied*
+- CSV export and rescoring after pricing changes
+- Public deployment

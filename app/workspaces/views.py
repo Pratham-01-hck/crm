@@ -2,7 +2,7 @@ from datetime import datetime, time
 
 from django.contrib.auth.decorators import login_required
 from django.db import connection
-from django.db.models import OuterRef, Subquery, Sum
+from django.db.models import F, OuterRef, Subquery, Sum
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -10,6 +10,8 @@ from django.utils import timezone
 from activities.models import Task
 from deals.models import Deal, Stage
 from scoring.models import AiQualification, Tier
+
+from .templatetags.crm import format_money
 
 # key drives the colour in app.css (.stage-<key>)
 STAGE_HINTS = {
@@ -23,10 +25,6 @@ STAGE_HINTS = {
 }
 
 
-def money(currency, amount):
-    return f"{currency} {amount:,.0f}"
-
-
 @login_required
 def home(request):
     ws = request.workspace
@@ -38,6 +36,7 @@ def home(request):
         Deal.objects.for_workspace(ws)
         .select_related("contact", "contact__company")
         .annotate(score=Subquery(latest.values("score")[:1]), tier=Subquery(latest.values("tier")[:1]))
+        .order_by(F("score").desc(nulls_last=True), "-stage_changed_at")  # best leads at the top of each column
     )
 
     by_stage = {s.value: [] for s in Stage}
@@ -57,7 +56,7 @@ def home(request):
 
     stats = [
         {"label": "Open deals", "value": len(open_deals), "note": "across all stages"},
-        {"label": "Pipeline value", "value": money(ws.price_currency, pipeline_value), "note": "open deals"},
+        {"label": "Pipeline value", "value": format_money(ws.price_currency, pipeline_value), "note": "open deals"},
         {
             "label": "Hot leads",
             "value": sum(1 for d in open_deals if d.tier == Tier.HOT),

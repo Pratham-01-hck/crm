@@ -184,7 +184,7 @@ class BoardTests(TestCase):
         stats = {s["label"]: s["value"] for s in response.context["stats"]}
         self.assertEqual(stats["Open deals"], 1)
         self.assertEqual(stats["Hot leads"], 1)
-        self.assertEqual(stats["Pipeline value"], "USD 1,200")
+        self.assertEqual(stats["Pipeline value"], "$1,200")
         self.assertEqual(stats["Tasks due today"], 1)
 
     def test_board_hides_other_workspaces_deals(self):
@@ -194,3 +194,22 @@ class BoardTests(TestCase):
         Deal.objects.create(workspace=other_ws, contact=other, title="Secret")
         self.client.force_login(user)
         self.assertNotContains(self.client.get(reverse("home")), "Secret Person")
+
+
+class SeedDemoTests(TestCase):
+    def test_builds_demo_workspace_and_leaves_others_alone(self):
+        user, ws = make_workspace("real@example.com", "Real business")
+        Contact.objects.create(workspace=ws, email="client@example.com")
+
+        call_command("seed_demo", password="demo-password-123", stdout=StringIO())
+        demo = Workspace.objects.get(slug="demo")
+        self.assertEqual(Deal.objects.for_workspace(demo).count(), 14)
+        self.assertTrue(Task.objects.for_workspace(demo).exists())
+
+        call_command("seed_demo", reset=True, stdout=StringIO())  # rebuild, no duplicates
+        demo = Workspace.objects.get(slug="demo")
+        self.assertEqual(Deal.objects.for_workspace(demo).count(), 14)
+        self.assertEqual(Contact.objects.for_workspace(ws).count(), 1)
+
+        self.client.login(email="demo@example.com", password="demo-password-123")
+        self.assertContains(self.client.get(reverse("home")), "Maya Fernandes")

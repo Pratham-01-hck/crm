@@ -52,7 +52,7 @@
         {% elif deal.tier == "unscored" %}
         <span class="tier tier-unscored">Needs review</span>
         {% endif %}
-        {% if deal.value %}<span class="deal-value">{{ deal.currency }} {{ deal.value|floatformat:0 }}</span>{% endif %}
+        {% if deal.value %}<span class="deal-value">{% money deal.currency deal.value %}</span>{% endif %}
         <span class="deal-age" title="In this stage since {{ deal.stage_changed_at|date:'j M Y, H:i' }}">{{ deal.stage_changed_at|short_age }}</span>
       </div>
     </article>

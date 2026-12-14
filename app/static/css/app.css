@@ -184,8 +184,11 @@ body.app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
 .deal-who small { font-size: .76rem; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deal-foot { display: flex; align-items: center; gap: .45rem; font-size: .76rem; }
 .deal-foot .tier { margin-left: 0; }
-.deal-value { font-weight: 600; color: var(--text-2); }
-.deal-age { margin-left: auto; color: var(--text-3); }
+.deal-value { font-weight: 600; color: var(--text-2); white-space: nowrap; }
+.deal-age { margin-left: auto; color: var(--text-3); white-space: nowrap; }
+.tier { margin-left: auto; font-size: .74rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px; white-space: nowrap; }
+.tier-hot { background: #fee2e2; color: #b91c1c; }
+.tier-warm { background: #fef3c7; color: #a16207; }
 .tier-cold { background: #e0f2fe; color: #0369a1; }
 .tier-unscored { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
 @media (prefers-color-scheme: dark) {
@@ -249,9 +252,6 @@ body.auth { min-height: 100vh; }
 .preview-top small { font-size: .76rem; color: #6b7280; }
 .preview-line { margin: .7rem 0; font-size: .84rem; color: #374151; }
 .preview-foot { display: flex; align-items: center; justify-content: space-between; font-size: .76rem; color: #6b7280; }
-.tier { margin-left: auto; font-size: .74rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px; }
-.tier-hot { background: #fee2e2; color: #b91c1c; }
-.tier-warm { background: #fef3c7; color: #a16207; }
 .stage-chip { padding: .18rem .55rem; border-radius: 999px; background: #fef3c7; color: #a16207; font-weight: 600; }
 
 .auth-panel { display: grid; place-items: center; padding: 2.5rem 1.5rem; background: var(--bg); }
