@@ -9,6 +9,7 @@ data and sharing info. Credentials stay as references (id + name), never values.
 """
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -18,7 +19,12 @@ WORKFLOWS = {
     "zQzzXWN2F2VAO2qf": "wf2-lead-qualification.json",
     "gaZKIvM3vHuvmN4m": "wf3-lead-assignment.json",
     "ykQRGCt6VEln2r6o": "lead-error-handler.json",
+    "6SwCNapAVtZNoj0K": "wf0-lead-import-from-sheet.json",
 }
+# Your real import sheet ID (read by WF0) and its tab gid are passed in, never
+# stored here:  CRM_IMPORT_SHEET_ID=... CRM_IMPORT_SHEET_GID=... python scripts/sanitize_n8n.py ...
+IMPORT_SHEET = os.environ.get("CRM_IMPORT_SHEET_ID", "")
+IMPORT_GID = os.environ.get("CRM_IMPORT_SHEET_GID", "")
 KEEP = ("id", "name", "description", "nodes", "connections", "settings")
 SHEET_ID = re.compile(r"1[A-Za-z0-9_-]{40,}")
 
@@ -33,6 +39,14 @@ def clean(raw):
         "CRM address: http://app:8000 (the app container on the server's Docker network).",
     )
     text = text.replace("http://host.docker.internal:8000", "http://app:8000")
+    if IMPORT_SHEET:
+        text = text.replace(IMPORT_SHEET, "YOUR_IMPORT_SHEET_ID")
+    if IMPORT_GID:
+        # WF0 picks its tab by name, so a freshly created sheet works without a gid.
+        text = text.replace(
+            f'"mode": "list",\n          "value": "{IMPORT_GID}",\n          "cachedResultName": "leads"',
+            '"mode": "name",\n          "value": "leads"',
+        )
     text = SHEET_ID.sub("YOUR_GOOGLE_SHEET_ID", text)
     return text + "\n"
 

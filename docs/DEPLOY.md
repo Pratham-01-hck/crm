@@ -155,7 +155,7 @@ Caddy gets the HTTPS certificate on its own within a minute. If `curl` fails, se
    dc exec app python manage.py issue_token --name "n8n server"
    ```
 2. Run the setup script. It asks for each key with your typing hidden, creates the n8n credentials,
-   imports WF1, WF2, WF3 and the error handler from `n8n/workflows/`, and switches them on.
+   imports WF0–WF3 and the error handler from `n8n/workflows/`, and switches them on (WF0 only when you give an import sheet).
    ```sh
    sh scripts/setup_n8n.sh
    ```
@@ -165,7 +165,8 @@ Caddy gets the HTTPS certificate on its own within a minute. If `curl` fails, se
    | Header name | Press Enter for `X-API-Key` |
    | Webhook key | Press Enter to generate one. **Save the printed key**; lead sources need it |
    | Gemini API key | <https://aistudio.google.com/apikey> (the key you use locally works too) |
-   | Google Sheet ID | The long ID in the sheet's URL, or Enter to skip the Sheet copy |
+   | Google Sheet ID | The sheet WF3 copies each lead into: the long ID in its URL, or Enter to skip |
+   | Import sheet ID | A sheet with a `leads` tab (`name, email, phone, company, source, message, status`) that WF0 imports from every 5 minutes, or Enter to skip |
    | Google OAuth client ID and secret | Google Cloud console → APIs & Services → Credentials (the client your local n8n uses) |
 3. Open the n8n editor through an SSH tunnel. Port 5679 keeps it apart from the n8n on your PC.
    ```sh
@@ -200,6 +201,7 @@ follow-up task. *Activity → Automation log* shows each step. Delete the test d
 | Form builder (Tally, Typeform, Webflow…) | Webhook to `https://mycrm.duckdns.org/webhook/lead-incoming` with header `X-API-Key`; map the fields to `source, name, email, phone, company, message` |
 | Facebook / Instagram Lead Ads | In n8n, add a *Facebook Lead Ads Trigger* workflow that calls WF1 |
 | LinkedIn | A Zapier or Make step that POSTs the lead, or **New deal** in the CRM |
+| A Google Sheet (bulk or by hand) | Add rows to the import sheet; WF0 sends them through WF1 and writes `imported` / `duplicate` / `rejected` back into each row |
 
 Never put the webhook key in a web page's own code. Only a form builder's server, or Zapier or Make,
 should hold it.

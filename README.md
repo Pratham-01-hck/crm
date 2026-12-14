@@ -43,8 +43,9 @@ what has been built so far and what comes next.
 - **Contacts, tasks and activity.** Live search across name, email, phone and company. Tasks are grouped
   into overdue, today and upcoming, and are ticked off in place. The activity feed has an automation log
   showing what n8n did with each lead.
-- **Manual leads.** *New deal* adds a lead from LinkedIn or a call through the same duplicate check as the
-  API.
+- **Manual and bulk leads.** *New deal* adds a lead from LinkedIn or a call. For many at once, paste rows
+  into a Google Sheet: n8n (WF0) imports them every 5 minutes through the same intake, and writes
+  *imported*, *duplicate* or *rejected (reason)* back into each row.
 - **Automatic follow-ups.** Every scored lead gets a follow-up task: hot leads within 24 hours, warm within
   3 days, cold within 2 weeks. Leads the AI could not score get a review task.
 - **Audit trail.** Every automation step writes to an event log with a request id, so any lead can be traced
@@ -168,7 +169,7 @@ app/
   templates/    server-rendered HTML (HTMX)
   static/       CSS and the drag-and-drop script
   tests/
-n8n/workflows/  WF1-WF3 and the error handler, ready to import
+n8n/workflows/  WF0-WF3 and the error handler, ready to import
 scripts/        n8n setup, backup, restore, demo reset
 docs/           project overview, deploy guide, screenshots
 ```

@@ -1,6 +1,6 @@
 #!/bin/sh
 # One-time n8n setup on the server: creates the credentials the workflows need,
-# imports WF1-WF3 and the error handler from n8n/workflows, and publishes them.
+# imports WF0-WF3 and the error handler from n8n/workflows, and publishes them.
 # Asks for each key (typing is hidden); nothing is written to disk on the host.
 #
 #   sh scripts/setup_n8n.sh
@@ -36,7 +36,9 @@ fi
 ask GEMINI_KEY "Google Gemini API key (aistudio.google.com):" hidden
 ask SHEET_ID "Google Sheet ID for the lead copy (from its URL; empty to skip):"
 case $SHEET_ID in *[!A-Za-z0-9_-]*) echo "A sheet ID only has letters, digits, - and _." >&2; exit 1 ;; esac
-if [ -n "$SHEET_ID" ]; then
+ask IMPORT_SHEET_ID "Google Sheet ID to import leads from, with a 'leads' tab (empty to skip WF0):"
+case $IMPORT_SHEET_ID in *[!A-Za-z0-9_-]*) echo "A sheet ID only has letters, digits, - and _." >&2; exit 1 ;; esac
+if [ -n "$SHEET_ID$IMPORT_SHEET_ID" ]; then
   ask G_CLIENT_ID "Google OAuth client ID:"
   ask G_CLIENT_SECRET "Google OAuth client secret:" hidden
 fi
@@ -49,7 +51,7 @@ CREDS="[
   \"data\":{\"name\":\"$HOOK_HEADER\",\"value\":\"$HOOK_KEY\"}},
  {\"id\":\"yCpNeFk1qn51JUlU\",\"name\":\"Google Gemini(PaLM) Api account\",\"type\":\"googlePalmApi\",
   \"data\":{\"host\":\"https://generativelanguage.googleapis.com\",\"apiKey\":\"$GEMINI_KEY\"}}"
-if [ -n "$SHEET_ID" ]; then
+if [ -n "$SHEET_ID$IMPORT_SHEET_ID" ]; then
   CREDS="$CREDS,
  {\"id\":\"oJSgXrCRJkeXkvks\",\"name\":\"Google Sheets account\",\"type\":\"googleSheetsOAuth2Api\",
   \"data\":{\"clientId\":\"$G_CLIENT_ID\",\"clientSecret\":\"$G_CLIENT_SECRET\"}}"
@@ -63,12 +65,15 @@ printf '%s' "$CREDS" | $COMPOSE exec -T n8n sh -c \
 
 echo "Importing workflows..."
 $COMPOSE exec -T n8n sh -c "rm -rf /tmp/wf && cp -r /workflows /tmp/wf \
-  && sed -i 's/YOUR_GOOGLE_SHEET_ID/${SHEET_ID:-YOUR_GOOGLE_SHEET_ID}/g' /tmp/wf/*.json \
+  && sed -i 's/YOUR_GOOGLE_SHEET_ID/${SHEET_ID:-YOUR_GOOGLE_SHEET_ID}/g; s/YOUR_IMPORT_SHEET_ID/${IMPORT_SHEET_ID:-YOUR_IMPORT_SHEET_ID}/g' /tmp/wf/*.json \
   && n8n import:workflow --separate --input=/tmp/wf; rc=\$?; rm -rf /tmp/wf; exit \$rc" \
   2>&1 | grep -v "Error tracking"
 
 echo "Publishing..."
-for id in ykQRGCt6VEln2r6o gaZKIvM3vHuvmN4m zQzzXWN2F2VAO2qf Dbk5zBg4HxlejSEf; do
+IDS="ykQRGCt6VEln2r6o gaZKIvM3vHuvmN4m zQzzXWN2F2VAO2qf Dbk5zBg4HxlejSEf"
+# WF0 polls the import sheet every 5 minutes, so it is only switched on when one is given.
+[ -n "$IMPORT_SHEET_ID" ] && IDS="$IDS 6SwCNapAVtZNoj0K"
+for id in $IDS; do
   $COMPOSE exec -T n8n n8n publish:workflow --id=$id > /dev/null 2>&1
 done
 $COMPOSE restart n8n > /dev/null 2>&1
@@ -80,7 +85,7 @@ if [ -n "$GENERATED" ]; then
   echo "Generated webhook key (save it in your password manager now; it is not shown again):"
   echo "$HOOK_KEY"
 fi
-if [ -n "$SHEET_ID" ]; then
+if [ -n "$SHEET_ID$IMPORT_SHEET_ID" ]; then
   echo "Last step: open n8n through the SSH tunnel, Credentials > Google Sheets account > Sign in with Google."
   echo "(SSH tunnel: ssh -L 5679:localhost:5678 ubuntu@<server ip>, then http://localhost:5679)"
 fi

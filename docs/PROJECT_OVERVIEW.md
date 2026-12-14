@@ -82,7 +82,7 @@ message` and needs a secret API key.
 | Website form | A form builder (Tally, Typeform, Webflow, Google Forms) posts to the webhook. The key stays on the form builder's server, never in page code. |
 | Facebook / Instagram Lead Ads | n8n's Facebook Lead Ads trigger receives each lead and passes it to WF1. |
 | LinkedIn | Through a connector tool (Zapier or Make) for LinkedIn Lead Gen Forms, or added by hand with **New deal**. |
-| By hand or in bulk | The **New deal** form, or the `import_leads` command; both use the same duplicate check. |
+| By hand or in bulk | The **New deal** form, or rows pasted into a Google Sheet that **WF0** imports every 5 minutes through the same webhook, writing *imported* / *duplicate* / *rejected* back into each row. |
 
 The webhook needs a public address before outside sources can reach it. That comes with step 7.
 
@@ -109,7 +109,7 @@ Leads are never typed in by hand unless the owner wants to; they arrive on their
 | Step 4: main screens | Deal page with the score breakdown, drag-and-drop board, contacts with live search, tasks, activity feed with the automation log, New deal form |
 | Step 7: server prepared | HTTPS with Caddy, the workflows exported to the repo, a script that sets up n8n on a fresh server, a public demo login reset nightly, backup and restore scripts; the whole setup rehearsed on an empty copy |
 
-**By the numbers:** 4 n8n workflows · 6 API endpoints · 12 database tables · 9 screens ·
+**By the numbers:** 5 n8n workflows · 6 API endpoints · 12 database tables · 9 screens ·
 67 automated tests · light and dark mode.
 
 ### Engineering decisions worth noting

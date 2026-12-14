@@ -1,0 +1,538 @@
+{
+  "id": "6SwCNapAVtZNoj0K",
+  "name": "WF0_lead import from sheet",
+  "description": "Every 5 min: reads new rows from the 'CRM lead import' Google Sheet, sends each to WF1 (same checks, dedupe, AI score, task) and writes imported/duplicate/rejected back into the status column.",
+  "nodes": [
+    {
+      "id": "35b77e6b-4f5a-48a4-8aa5-95704309dcd9",
+      "name": "every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fc2f67e8-093e-4aa2-8666-9328449df127",
+      "name": "read import sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        128
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_IMPORT_SHEET_ID",
+          "cachedResultName": "CRM lead import"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "leads"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oJSgXrCRJkeXkvks",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "9454595d-c5a9-41f2-93a7-5ad3e0367939",
+      "name": "keep new complete rows",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        128
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ String($json.status ?? \"\").trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ String($json.email ?? \"\").trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "leftValue": "={{ String($json.name ?? \"\").trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a29bee43-0112-4485-a26d-460c8c490e7f",
+      "name": "max 20 rows per run",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        720,
+        128
+      ],
+      "parameters": {
+        "maxItems": 20,
+        "keep": "firstItems"
+      }
+    },
+    {
+      "id": "cc222237-bcad-4942-a28f-d5ccb58daec5",
+      "name": "build lead payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1024,
+        128
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "row",
+              "name": "row_number",
+              "value": "={{ $json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "src",
+              "name": "source",
+              "value": "={{ String($json.source ?? \"\").trim().toLowerCase().replace(/[\\s-]+/g, \"_\") || \"manual\" }}",
+              "type": "string"
+            },
+            {
+              "id": "nm",
+              "name": "name",
+              "value": "={{ String($json.name ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "em",
+              "name": "email",
+              "value": "={{ String($json.email ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "ph",
+              "name": "phone",
+              "value": "={{ String($json.phone ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "co",
+              "name": "company",
+              "value": "={{ String($json.company ?? \"\").trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "msg",
+              "name": "message",
+              "value": "={{ String($json.message ?? \"\").trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "78916196-7f96-4229-ae8e-ca2ad84d29d0",
+      "name": "send to lead intake (WF1)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1248,
+        128
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/lead-incoming",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ source: $json.source, name: $json.name, email: $json.email, phone: $json.phone, company: $json.company, message: $json.message }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UWqGeJeOn4lRKhRV",
+          "name": "Lead Api Auth"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "501e18a4-8176-4e90-91ae-e7fcca1c9ecc",
+      "name": "build status text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1472,
+        128
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "row2",
+              "name": "row_number",
+              "value": "={{ $('build lead payload').item.json.row_number }}",
+              "type": "number"
+            },
+            {
+              "id": "stat",
+              "name": "status",
+              "value": "={{ $json.statusCode === 201 ? \"imported \" + $json.body.lead_id + \" (\" + $now.toFormat(\"dd LLL HH:mm\") + \")\" : $json.statusCode === 200 ? \"duplicate: merged into \" + $json.body.lead_id + \" (\" + $now.toFormat(\"dd LLL HH:mm\") + \")\" : $json.statusCode === 400 ? \"rejected: \" + (($json.body.errors ?? []).map(e => e.message).join(\"; \") || $json.body.message) : \"error \" + ($json.statusCode ?? \"\") + \": \" + ($json.body?.message ?? $json.error?.message ?? \"no response\") + \". Clear this cell to retry.\" }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "79ac36dc-3863-4156-b863-1b4daddd0ca0",
+      "name": "write status to row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1696,
+        128
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_IMPORT_SHEET_ID",
+          "cachedResultName": "CRM lead import"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $json.row_number }}",
+            "status": "={{ $json.status }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oJSgXrCRJkeXkvks",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "46c329fe-0614-4a04-b61e-d34fb04684fe",
+      "name": "pause 4s (AI rate limit)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        128
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 4,
+        "unit": "seconds"
+      },
+      "webhookId": "0b1627bd-5e2d-4b2e-86c4-0ee427e035bd"
+    },
+    {
+      "id": "186e417a-c81a-47bd-9ad2-018a156a02ce",
+      "name": "one row at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        752,
+        0
+      ],
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      }
+    },
+    {
+      "id": "3fd0f280-5c51-4279-8b08-f540428676c6",
+      "name": "Sticky Note b90a8d27",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        896,
+        128
+      ],
+      "parameters": {
+        "content": "## WF0 lead import from Google Sheet\nEvery 5 minutes: reads the **CRM lead import** sheet (tab *leads*), keeps rows that have a name and email but no status, and sends each one to **WF1** exactly like a web form would (same checks, duplicate merge, AI score, task).\nThe result is written back into the row's **status** column: imported / duplicate / rejected (reason) / error. Clear a status cell to re-send that row.\nMax 20 rows per run, 4 s apart, to stay inside the Gemini rate limit.",
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "read import sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read import sheet": {
+      "main": [
+        [
+          {
+            "node": "keep new complete rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "keep new complete rows": {
+      "main": [
+        [
+          {
+            "node": "max 20 rows per run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "max 20 rows per run": {
+      "main": [
+        [
+          {
+            "node": "one row at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build lead payload": {
+      "main": [
+        [
+          {
+            "node": "send to lead intake (WF1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send to lead intake (WF1)": {
+      "main": [
+        [
+          {
+            "node": "build status text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build status text": {
+      "main": [
+        [
+          {
+            "node": "write status to row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "write status to row": {
+      "main": [
+        [
+          {
+            "node": "pause 4s (AI rate limit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "pause 4s (AI rate limit)": {
+      "main": [
+        [
+          {
+            "node": "one row at a time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "one row at a time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "build lead payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "ykQRGCt6VEln2r6o",
+    "timezone": "Asia/Kolkata"
+  },
+  "active": false
+}
