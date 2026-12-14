@@ -31,3 +31,77 @@ def format_money(currency, amount):
 @register.simple_tag
 def money(currency, amount):
     return "" if amount is None else format_money(currency, amount)
+
+
+@register.filter
+def due_state(task):
+    """'done', 'overdue', 'today', 'later' or 'none': drives the due-date colour."""
+    if task.done_at:
+        return "done"
+    if not task.due_at:
+        return "none"
+    if task.due_at < timezone.now():
+        return "overdue"
+    if timezone.localtime(task.due_at).date() == timezone.localdate():
+        return "today"
+    return "later"
+
+
+@register.filter
+def due_label(task):
+    if not task.due_at:
+        return "No due date"
+    local = timezone.localtime(task.due_at)
+    today = timezone.localdate()
+    days = (local.date() - today).days
+    if days == 0:
+        return f"Today {local:%H:%M}"
+    if days == 1:
+        return "Tomorrow"
+    if days == -1:
+        return "Yesterday"
+    if -7 < days < 0:
+        return f"{-days} days ago"
+    if 0 < days < 7:
+        return local.strftime("%A")
+    return local.strftime("%d %b")
+
+
+@register.filter
+def stage_label(code):
+    from deals.models import Stage
+
+    try:
+        return Stage(code).label
+    except ValueError:
+        return code or ""
+
+
+@register.filter
+def action_label(code):
+    from scoring.presenters import action_label as label
+
+    return label(code)
+
+
+ACTIVITY_ICONS = {
+    "lead_message": "inbox", "note": "note", "email_in": "mail", "email_out": "send",
+    "call": "phone", "meeting": "calendar", "stage_change": "arrow",
+}
+
+
+@register.filter
+def activity_icon(activity_type):
+    return ACTIVITY_ICONS.get(activity_type, "note")
+
+
+@register.filter
+def initial(value):
+    text = str(value or "").strip()
+    return text[:1].upper() or "?"
+
+
+@register.filter
+def pretty(code):
+    """'needs_review' -> 'needs review'."""
+    return str(code or "").replace("_", " ")

@@ -8,9 +8,16 @@ Built with **Django 5.2, Postgres 17, n8n and Google Gemini**, all running in Do
 
 ![Pipeline board](docs/screenshots/board-light.png)
 
-<details>
-<summary>Dark mode and login screen</summary>
+**Deal page:** the AI's score with the reasons behind it, the timeline, tasks and stage controls.
 
+![Deal page with AI score breakdown](docs/screenshots/deal.png)
+
+<details>
+<summary>More screens: contacts, tasks, automation log, dark mode, login</summary>
+
+![Contacts with live search](docs/screenshots/contacts.png)
+![Tasks grouped by due date](docs/screenshots/tasks.png)
+![Automation log from n8n](docs/screenshots/automation-log.png)
 ![Pipeline board, dark mode](docs/screenshots/board-dark.png)
 ![Login screen](docs/screenshots/login.png)
 
@@ -24,8 +31,17 @@ Built with **Django 5.2, Postgres 17, n8n and Google Gemini**, all running in Do
 - **AI qualification.** Gemini reads the lead's message and the company's website, then rates buying intent,
   budget, fit with your ideal customer and how clear the requirements are. The score is computed **in
   code** from those ratings, not guessed by the model, so it is consistent and explainable.
-- **Pipeline board.** Seven stages from *New* to *Won/Lost*. In each column the best leads come first.
-  The stats row shows open deals, pipeline value, hot leads and tasks due today.
+- **Pipeline board.** Seven stages from *New* to *Won/Lost*. Drag a card to move it, and the move is
+  logged on the deal's timeline. In each column the best leads come first. The stats row shows open deals,
+  pipeline value, hot leads and tasks due today.
+- **Deal page.** The AI's score broken down per signal, each with the sentence it was based on. Below it
+  sit the lead's needs and pain points, a timeline of messages, notes, calls and stage changes, and the
+  deal's tasks.
+- **Contacts, tasks and activity.** Live search across name, email, phone and company. Tasks are grouped
+  into overdue, today and upcoming, and are ticked off in place. The activity feed has an automation log
+  showing what n8n did with each lead.
+- **Manual leads.** *New deal* adds a lead from LinkedIn or a call through the same duplicate check as the
+  API.
 - **Automatic follow-ups.** Every scored lead gets a follow-up task: hot leads within 24 hours, warm within
   3 days, cold within 2 weeks. Leads the AI could not score get a review task.
 - **Audit trail.** Every automation step writes to an event log with a request id, so any lead can be traced
@@ -91,8 +107,10 @@ marked *unscored* and gets a review task. The model is told to use only the text
   creating the same contact is retried once, and n8n retries cannot create duplicate rows.
 - **Workspace isolation.** All data models share a base model. Its manager filters by workspace, and its
   `save()` refuses a link to another workspace's record.
-- **Tests.** 42 tests cover the API contract, dedupe and replay, workspace separation, the lead import
-  and the board.
+- **Tests.** 61 tests cover the API contract, dedupe and replay, workspace separation, every screen,
+  stage moves, tasks and the lead import.
+- **Server-rendered UI.** Django templates with [HTMX](https://htmx.org) for live search and ticking off
+  tasks, plus about 100 lines of plain JavaScript for drag and drop. There is no build step.
 - **Security.** Secrets live only in `.env`. The app runs as a non-root user. On the server, Caddy serves
   HTTPS and exposes only the app and the lead webhook; the n8n editor is reached through an SSH tunnel.
 
@@ -139,14 +157,15 @@ app/
   scoring/      AI qualifications
   activities/   timeline, tasks, automation event log
   api/          REST API for n8n
-  templates/    server-rendered HTML
+  templates/    server-rendered HTML (HTMX)
+  static/       CSS and the drag-and-drop script
   tests/
 docs/screenshots/
 ```
 
 ## Roadmap
 
-- Contacts, deal detail, tasks and activity screens; settings for your price range and ideal customer
+- Settings: your price range, ideal customer profile and API tokens
 - Gmail sync: replies are logged on the contact's timeline and move the deal to *Replied*
 - CSV export and rescoring after pricing changes
 - Public deployment

@@ -1,0 +1,57 @@
+{% extends "app_base.html" %}
+{% load crm %}
+{% block title %}{{ contact }} · {{ workspace.name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'contacts' %}">{% include "partials/icon.html" with name="back" %}Contacts</a>
+
+<header class="detail-head">
+  <span class="avatar avatar-lg">{{ contact|initial }}</span>
+  <div class="detail-title">
+    <h1>{{ contact }}</h1>
+    <p class="muted">{% if contact.company %}{{ contact.company }} · {% endif %}{{ contact.get_source_display }} · added {{ contact.created_at|date:"j M Y" }}</p>
+  </div>
+  <div class="detail-kpis">
+    <div><span>Deals</span><strong>{{ deals|length }}</strong></div>
+    <div><span>Tasks</span><strong>{{ tasks|length }}</strong></div>
+  </div>
+</header>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="card">
+      <div class="card-head"><h2>Deals</h2></div>
+      <ul class="deal-rows">
+        {% for d in deals %}
+        <li class="stage-{{ d.stage }}">
+          <a href="{% url 'deal-detail' d.pk %}"><strong>{{ d.title }}</strong></a>
+          <span class="stage-text"><i class="stage-dot"></i>{{ d.get_stage_display }}</span>
+          <span>{% if d.value is not None %}{% money d.currency d.value %}{% else %}<span class="muted">No value</span>{% endif %}</span>
+          <span class="muted">{{ d.created_at|date:"j M Y" }}</span>
+        </li>
+        {% empty %}<li class="empty-note">No deals.</li>{% endfor %}
+      </ul>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Timeline</h2></div>
+      {% include "partials/timeline.html" %}
+    </section>
+  </div>
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head"><h2>Details</h2></div>
+      <dl class="facts">
+        <dt>Email</dt><dd>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</dd>
+        <dt>Phone</dt><dd>{% if contact.phone %}<a href="tel:{{ contact.phone }}">{{ contact.phone }}</a>{% else %}—{% endif %}</dd>
+        <dt>Company</dt><dd>{{ contact.company|default:"—" }}</dd>
+        {% if contact.company.domain %}<dt>Website</dt><dd><a href="https://{{ contact.company.domain }}" target="_blank" rel="noopener noreferrer">{{ contact.company.domain }}</a></dd>{% endif %}
+      </dl>
+      {% if contact.company.website_summary %}<p class="research">{% include "partials/icon.html" with name="globe" %}<span>{{ contact.company.website_summary|truncatechars:240 }}</span></p>{% endif %}
+    </section>
+    {% include "partials/score_card.html" %}
+    <section class="card">
+      <div class="card-head"><h2>Tasks</h2></div>
+      <ul class="task-list">{% for task in tasks %}{% include "partials/task_row.html" %}{% empty %}<li class="empty-note">No tasks.</li>{% endfor %}</ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "app_base.html" %}
+{% load crm %}
+{% block title %}{{ contact }} · {{ workspace.name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'home' %}">{% include "partials/icon.html" with name="back" %}Pipeline</a>
+
+<header class="detail-head stage-{{ deal.stage }}">
+  <span class="avatar avatar-lg">{{ contact|initial }}</span>
+  <div class="detail-title">
+    <h1>{{ contact }}</h1>
+    <p class="muted">
+      {% if contact.company %}{{ contact.company }} · {% endif %}{{ deal.get_source_display }} lead · added {{ deal.created_at|date:"j M Y" }}
+      {% if deal.external_ref %}<span class="ref">{{ deal.external_ref }}</span>{% endif %}
+    </p>
+  </div>
+  <div class="detail-kpis">
+    <div><span>Stage</span><strong class="stage-text"><i class="stage-dot"></i>{{ deal.get_stage_display }}</strong></div>
+    <div><span>Value</span><strong>{% if deal.value is not None %}{% money deal.currency deal.value %}{% else %}—{% endif %}</strong></div>
+    <div><span>In stage</span><strong>{{ deal.stage_changed_at|short_age }}</strong></div>
+  </div>
+</header>
+
+<form class="stage-bar" method="post" action="{% url 'deal-stage' deal.pk %}">
+  {% csrf_token %}
+  {% for value, label in stages %}
+  <button name="stage" value="{{ value }}" class="stage-step stage-{{ value }} {% if value == deal.stage %}current{% endif %}"
+          {% if value == deal.stage %}aria-current="step" disabled{% endif %}
+          {% if value == "lost" %}data-ask-reason{% endif %}>
+    <i class="stage-dot"></i>{{ label }}
+  </button>
+  {% endfor %}
+  <input type="hidden" name="lost_reason" value="">
+</form>
+{% if deal.stage == "lost" and deal.lost_reason %}<p class="lost-note">Lost: {{ deal.lost_reason }}</p>{% endif %}
+
+<div class="detail-grid">
+  <div class="detail-main">
+    {% include "partials/score_card.html" %}
+
+    <section class="card">
+      <div class="card-head"><h2>Timeline</h2></div>
+      <form class="note-form" method="post" action="{% url 'deal-note' deal.pk %}">
+        {% csrf_token %}
+        {{ note_form.body }}
+        <div class="note-actions">
+          <div class="seg">
+            {% for value, label in note_form.fields.kind.choices %}
+            <label><input type="radio" name="kind" value="{{ value }}" {% if forloop.first %}checked{% endif %}><span>{{ label }}</span></label>
+            {% endfor %}
+          </div>
+          <button class="btn btn-primary btn-sm">Add to timeline</button>
+        </div>
+      </form>
+      {% include "partials/timeline.html" %}
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="card">
+      <div class="card-head"><h2>Tasks</h2><span class="count">{{ tasks|length }}</span></div>
+      <ul class="task-list">
+        {% for task in tasks %}{% include "partials/task_row.html" %}{% empty %}<li class="empty-note">No tasks for this deal.</li>{% endfor %}
+      </ul>
+      <form class="inline-form" method="post" action="{% url 'deal-task' deal.pk %}">
+        {% csrf_token %}
+        {{ task_form.title }}{{ task_form.due }}
+        <button class="btn btn-ghost btn-sm">Add task</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Contact</h2><a class="small" href="{% url 'contact-detail' contact.pk %}">Open</a></div>
+      <dl class="facts">
+        <dt>Email</dt><dd>{% if contact.email %}<a href="mailto:{{ contact.email }}">{{ contact.email }}</a>{% else %}—{% endif %}</dd>
+        <dt>Phone</dt><dd>{% if contact.phone %}<a href="tel:{{ contact.phone }}">{{ contact.phone }}</a>{% else %}—{% endif %}</dd>
+        <dt>Company</dt><dd>{{ contact.company|default:"—" }}</dd>
+        {% if contact.company.domain %}<dt>Website</dt><dd><a href="https://{{ contact.company.domain }}" target="_blank" rel="noopener noreferrer">{{ contact.company.domain }}</a></dd>{% endif %}
+        <dt>Source</dt><dd>{{ contact.get_source_display }}</dd>
+      </dl>
+      {% if other_deals %}
+      <h3 class="sub">Other deals</h3>
+      <ul class="mini-list">{% for d in other_deals %}<li><a href="{% url 'deal-detail' d.pk %}">{{ d.title }}</a><span class="muted">{{ d.get_stage_display }}</span></li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Deal details</h2></div>
+      <form class="form form-compact" method="post" action="{% url 'deal-edit' deal.pk %}">
+        {% csrf_token %}
+        {% for field in deal_form %}
+        <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+        {% endfor %}
+        <button class="btn btn-ghost btn-sm">Save details</button>
+      </form>
+    </section>
+  </aside>
+</div>
+
+<script>
+  // Moving to Lost asks why, so the reason is kept on the deal.
+  document.querySelector(".stage-bar [data-ask-reason]")?.addEventListener("click", (e) => {
+    const reason = prompt("Why was this deal lost? (optional)");
+    if (reason === null) { e.preventDefault(); return; }
+    e.target.form.lost_reason.value = reason;
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "app_base.html" %}
+{% block title %}Contacts · {{ workspace.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ page.paginator.count }} {% if q %}matching{% else %}in total{% endif %}</p>
+    <h1>Contacts</h1>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{% url 'deal-new' %}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New deal</a>
+  </div>
+</header>
+
+<div class="search-box">
+  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name, email, phone or company" autofocus
+         hx-get="{% url 'contacts' %}" hx-trigger="input changed delay:250ms, search" hx-target="#contact-rows" hx-push-url="true">
+</div>
+
+<section class="card table-card">
+  <table class="table">
+    <thead><tr><th>Name</th><th>Company</th><th>AI score</th><th>Open deal</th><th>Source</th><th>Added</th></tr></thead>
+    <tbody id="contact-rows">{% include "contacts/_rows.html" %}</tbody>
+  </table>
+</section>
+{% endblock %}

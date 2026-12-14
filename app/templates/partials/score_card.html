@@ -1,0 +1,40 @@
+{% load crm %}
+<section class="card score-card">
+  <div class="card-head"><h2>{% include "partials/icon.html" with name="sparkle" %}AI qualification</h2>{% if score %}<span class="muted small">{{ score.q.created_at|date:"j M Y" }}</span>{% endif %}</div>
+  {% if not score %}
+    <p class="muted">Not scored yet. Leads that arrive through your forms are scored automatically within a minute.</p>
+  {% elif score.score is None %}
+    <div class="score-top">
+      <div class="ring ring-unscored"><span>?</span></div>
+      <div><span class="tier tier-unscored">Needs review</span><p class="score-action">{{ score.action }}</p></div>
+    </div>
+    <p class="score-summary">{{ score.summary }}</p>
+  {% else %}
+    <div class="score-top">
+      <div class="ring ring-{{ score.tier }}" style="--pct: {{ score.score }}"><span>{{ score.score }}</span></div>
+      <div>
+        <span class="tier tier-{{ score.tier }}">{{ score.tier|capfirst }} lead</span>
+        <p class="score-action">Next: <strong>{{ score.action }}</strong></p>
+      </div>
+    </div>
+    {% if score.summary %}<p class="score-summary">{{ score.summary }}</p>{% endif %}
+    {% if score.rows %}
+    <ul class="bars">
+      {% for r in score.rows %}
+      <li>
+        <div class="bar-head"><span>{{ r.label }}</span><span class="bar-pts">{% if r.level %}<em class="lvl lvl-{{ r.level }}">{{ r.level }}</em>{% endif %}{{ r.points|floatformat:"-1" }}/{{ r.max }}</span></div>
+        <div class="bar"><span style="width: {{ r.pct }}%"></span></div>
+        {% if r.evidence %}<p class="evidence">“{{ r.evidence }}”</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  {% endif %}
+  {% if score.requirements or score.pain_points %}
+  <div class="chips-block">
+    {% if score.requirements %}<h3>Needs</h3><ul class="pill-list">{% for x in score.requirements %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% if score.pain_points %}<h3>Pain points</h3><ul class="pill-list">{% for x in score.pain_points %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endif %}
+  {% if score.research %}<p class="research">{% include "partials/icon.html" with name="globe" %}<span>{{ score.research }}{% if score.research_text %}: {{ score.research_text|truncatechars:220 }}{% endif %}</span></p>{% endif %}
+</section>

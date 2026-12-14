@@ -1,0 +1,18 @@
+{% load crm %}
+<ol class="timeline">
+  {% for a in activities %}
+  <li class="tl-item tl-{{ a.type }}">
+    <span class="tl-icon">{% include "partials/icon.html" with name=a.type|activity_icon %}</span>
+    <div class="tl-body">
+      <div class="tl-head">
+        <strong>{% if a.type == "stage_change" %}Moved {{ a.subject }}{% elif a.subject %}{{ a.subject }}{% else %}{{ a.get_type_display }}{% endif %}</strong>
+        <time datetime="{{ a.occurred_at|date:'c' }}" title="{{ a.occurred_at|date:'j M Y, H:i' }}">{{ a.occurred_at|short_age }} ago</time>
+      </div>
+      {% if a.body %}<p class="tl-text">{{ a.body|linebreaksbr }}</p>{% endif %}
+      <span class="tl-meta">{% if a.created_by %}{{ a.created_by.get_short_name }}{% elif a.via == "n8n" %}Automation{% else %}{{ a.get_via_display }}{% endif %}{% if show_contact %} · <a href="{% if a.deal_id %}{% url 'deal-detail' a.deal_id %}{% else %}{% url 'contact-detail' a.contact_id %}{% endif %}">{{ a.contact }}</a>{% endif %}</span>
+    </div>
+  </li>
+  {% empty %}
+  <li class="empty-note">Nothing here yet.</li>
+  {% endfor %}
+</ol>

@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% load crm %}
+{% block title %}Activity · {{ workspace.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">Everything that happened, newest first</p>
+    <h1>Activity</h1>
+  </div>
+  <nav class="tabs">
+    <a class="{% if tab == 'timeline' %}active{% endif %}" href="{% url 'activity' %}">Timeline</a>
+    <a class="{% if tab == 'automation' %}active{% endif %}" href="{% url 'activity' %}?tab=automation">Automation log</a>
+  </nav>
+</header>
+
+{% if tab == "timeline" %}
+<section class="card">
+  {% regroup items by occurred_at.date as days %}
+  {% for day in days %}
+  <h3 class="day">{{ day.grouper|date:"l, j F" }}</h3>
+  {% include "partials/timeline.html" with activities=day.list show_contact=True %}
+  {% empty %}
+  <p class="empty-note">No activity yet.</p>
+  {% endfor %}
+</section>
+{% else %}
+<p class="muted small intro">What the n8n workflows did with each lead. Rows with the same request ID belong to one lead's journey.</p>
+<section class="card table-card">
+  <table class="table table-log">
+    <thead><tr><th>When</th><th>Workflow</th><th>Status</th><th>Details</th><th>Request ID</th></tr></thead>
+    <tbody>
+      {% for e in items %}
+      <tr>
+        <td class="muted nowrap" title="{{ e.created_at|date:'j M Y, H:i:s' }}">{{ e.created_at|short_age }} ago</td>
+        <td><span class="wf">{{ e.workflow|default:"—" }}</span></td>
+        <td><span class="status status-{{ e.status }}">{{ e.status|pretty|default:"—" }}</span></td>
+        <td class="log-msg">{{ e.message|truncatechars:160 }}</td>
+        <td><code>{{ e.request_id|default:"—" }}</code></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty-cell">No automation runs logged yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

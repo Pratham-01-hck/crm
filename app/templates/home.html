@@ -1,5 +1,5 @@
 {% extends "app_base.html" %}
-{% load crm %}
+{% load crm static %}
 {% block title %}Pipeline · {{ workspace.name }}{% endblock %}
 {% block content %}
 <header class="page-head">
@@ -8,12 +8,12 @@
     <h1>Pipeline</h1>
   </div>
   <div class="head-actions">
-    <button class="btn btn-ghost" disabled title="Coming in step 4">
+    <a class="btn btn-ghost" href="{% url 'contacts' %}">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>Search
-    </button>
-    <button class="btn btn-primary" disabled title="Coming in step 4">
+    </a>
+    <a class="btn btn-primary" href="{% url 'deal-new' %}">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New deal
-    </button>
+    </a>
   </div>
 </header>
 
@@ -29,16 +29,16 @@
 
 <section class="board" aria-label="Pipeline board">
   {% for stage in stages %}
-  <div class="column stage-{{ stage.key }}">
+  <div class="column stage-{{ stage.key }}" data-stage="{{ stage.key }}">
     <div class="column-head">
       <span class="stage-dot"></span>
       <h2>{{ stage.name }}</h2>
-      <span class="count">{{ stage.deals|length }}</span>
+      <span class="count" data-count>{{ stage.deals|length }}</span>
     </div>
     <p class="column-hint">{{ stage.hint }}</p>
 
     {% for deal in stage.deals %}
-    <article class="deal-card">
+    <a class="deal-card" href="{% url 'deal-detail' deal.pk %}" draggable="true" data-move-url="{% url 'deal-stage' deal.pk %}">
       <div class="deal-top">
         <span class="avatar avatar-sm">{{ deal.contact|stringformat:"s"|first|upper }}</span>
         <div class="deal-who">
@@ -55,7 +55,7 @@
         {% if deal.value %}<span class="deal-value">{% money deal.currency deal.value %}</span>{% endif %}
         <span class="deal-age" title="In this stage since {{ deal.stage_changed_at|date:'j M Y, H:i' }}">{{ deal.stage_changed_at|short_age }}</span>
       </div>
-    </article>
+    </a>
     {% empty %}
       {% if forloop.parentloop.first and not stats.0.value %}
       <div class="welcome">
@@ -77,4 +77,6 @@
   </div>
   {% endfor %}
 </section>
+<form id="csrf">{% csrf_token %}</form>
+<script src="{% static 'js/board.js' %}" defer></script>
 {% endblock %}

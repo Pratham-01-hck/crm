@@ -16,18 +16,18 @@
       <svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>
       Pipeline
     </a>
-    <span class="nav-item disabled" title="Coming in step 4">
+    <a class="nav-item {% if nav == 'contacts' %}active{% endif %}" href="{% url 'contacts' %}">
       <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.7 2.6 2.4 3 5.2"/></svg>
-      Contacts <span class="soon">Soon</span>
-    </span>
-    <span class="nav-item disabled" title="Coming in step 4">
+      Contacts
+    </a>
+    <a class="nav-item {% if nav == 'tasks' %}active{% endif %}" href="{% url 'tasks' %}">
       <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>
-      Tasks <span class="soon">Soon</span>
-    </span>
-    <span class="nav-item disabled" title="Coming in step 4">
+      Tasks {% if tasks_due_count %}<span class="nav-badge" title="Due today or overdue">{{ tasks_due_count }}</span>{% endif %}
+    </a>
+    <a class="nav-item {% if nav == 'activity' %}active{% endif %}" href="{% url 'activity' %}">
       <svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-      Activity <span class="soon">Soon</span>
-    </span>
+      Activity
+    </a>
     <span class="nav-item disabled" title="Coming in step 6">
       <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
       Settings <span class="soon">Soon</span>
@@ -47,6 +47,7 @@
 </aside>
 
 <main class="main">
+  {% if messages %}<div class="toasts">{% for m in messages %}<div class="toast toast-{{ m.tags }}">{{ m }}</div>{% endfor %}</div>{% endif %}
   {% block content %}{% endblock %}
 </main>
 {% endblock %}

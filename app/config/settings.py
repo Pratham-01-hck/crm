@@ -98,7 +98,7 @@ LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "UTC"
+TIME_ZONE = os.environ.get("CRM_TIME_ZONE", "UTC")  # shown dates and "due today"
 USE_I18N = True
 USE_TZ = True
 

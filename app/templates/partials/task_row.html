@@ -1,0 +1,13 @@
+{% load crm %}
+<li class="task {% if task.done_at %}is-done{% endif %}" id="task-{{ task.pk }}">
+  <form method="post" action="{% url 'task-toggle' task.pk %}" hx-post="{% url 'task-toggle' task.pk %}" hx-target="#task-{{ task.pk }}" hx-swap="outerHTML">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    {% if show_contact %}<input type="hidden" name="show_contact" value="1">{% endif %}
+    <button class="task-check" title="{% if task.done_at %}Mark as not done{% else %}Mark as done{% endif %}" aria-label="Toggle done">{% include "partials/icon.html" with name="check" %}</button>
+  </form>
+  <div class="task-main">
+    <span class="task-title">{{ task.title }}</span>
+    {% if show_contact %}<a class="task-who" href="{% if task.deal_id %}{% url 'deal-detail' task.deal_id %}{% else %}{% url 'contact-detail' task.contact_id %}{% endif %}">{{ task.contact }}{% if task.contact.company %} · {{ task.contact.company }}{% endif %}</a>{% endif %}
+  </div>
+  <span class="due due-{{ task|due_state }}">{% if task.done_at %}Done{% else %}{{ task|due_label }}{% endif %}</span>
+</li>

@@ -1,0 +1,23 @@
+{% extends "app_base.html" %}
+{% block title %}Tasks · {{ workspace.name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{ open_count }} open · new leads get a follow-up task automatically</p>
+    <h1>Tasks</h1>
+  </div>
+</header>
+
+<div class="task-groups">
+  {% for g in groups %}
+  {% if g.tasks or g.key == "today" %}
+  <section class="card task-group group-{{ g.key }}">
+    <div class="card-head"><h2>{{ g.title }}</h2><span class="count">{{ g.tasks|length }}</span></div>
+    <ul class="task-list">
+      {% for task in g.tasks %}{% include "partials/task_row.html" with show_contact=True %}{% empty %}<li class="empty-note">Nothing due today.</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}
