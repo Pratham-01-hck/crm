@@ -14,6 +14,9 @@ ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 CRM_ALLOW_SIGNUP = os.environ.get("CRM_ALLOW_SIGNUP", "0") == "1"
 CRM_BRAND_NAME = os.environ.get("CRM_BRAND_NAME", "CRM")
+# Public demo account shown on the login page (both must be set).
+CRM_DEMO_EMAIL = os.environ.get("CRM_DEMO_EMAIL", "")
+CRM_DEMO_PASSWORD = os.environ.get("CRM_DEMO_PASSWORD", "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -123,3 +126,9 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SSL_REDIRECT", "1") == "1"
+    # n8n calls the app over the internal Docker network (http://app:8000).
+    SECURE_REDIRECT_EXEMPT = [r"^api/", r"^healthz$"]
+    # HSTS stays on this host only: the app usually lives on a shared free
+    # subdomain (e.g. *.duckdns.org) whose other subdomains are not ours.
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]

@@ -1,0 +1,1125 @@
+{
+  "id": "Dbk5zBg4HxlejSEf",
+  "name": "WF1_lead automation",
+  "description": null,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-incoming",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -1296,
+        -80
+      ],
+      "id": "a156015b-bd26-4dbd-899b-e5da5e179650",
+      "name": "receive new lead",
+      "webhookId": "43b56596-72a4-4e70-a6ca-2833fe6a6432",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "UWqGeJeOn4lRKhRV",
+          "name": "Lead Api Auth"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0375eb34-d7eb-42ed-b66a-be0954b3d9b6",
+                    "leftValue": "={{ $json.source ?? '' }}",
+                    "rightValue": "website",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "24936d97-54d7-454a-915a-0f1c3b3fc3df",
+                    "leftValue": "={{ $json.source ?? '' }}",
+                    "rightValue": "linkedin",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0a94087c-f5b6-420e-9b04-fb2ab5088c92",
+                    "leftValue": "={{ $json.source ?? '' }}",
+                    "rightValue": "facebook_ads",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3db294c4-f956-4597-80ff-9bec31965016",
+                    "leftValue": "={{ $json.source ?? '' }}",
+                    "rightValue": "manual",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9476bb6c-56be-438d-a123-6182e30f7489",
+                    "leftValue": "={{ $json.source ?? '' }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "ignoreCase": false
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -624,
+        -96
+      ],
+      "id": "d05fc34b-56f9-4429-ad53-1ed3857b491d",
+      "name": "identify lead source"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "d36aedbc-12a6-4879-a0d4-ac549797e4c2",
+              "leftValue": "={{ $json.name ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "6eecbe83-5d79-457c-ac47-64af18255452",
+              "leftValue": "={{ $json.email ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "77f6a437-81ad-4386-bf65-b55b18316fbf",
+              "leftValue": "={{ $json.email ?? '' }}",
+              "rightValue": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -352,
+        -112
+      ],
+      "id": "bcd3ddb0-3cc1-447e-8f1c-d21d95a6162b",
+      "name": "validate lead"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const ctx = $json;\nconst lead = (ctx.payload && typeof ctx.payload === 'object' && !Array.isArray(ctx.payload)) ? ctx.payload : {};\n\nconst clean = (key, lower = false) => {\n  const value = lead[key];\n  if (value === null || value === undefined || typeof value === 'object') return null;\n  let text = String(value).trim();\n  if (lower) text = text.toLowerCase();\n  return text === '' ? null : text;\n};\n\nreturn {\n  json: {\n    request_id: ctx.request_id ?? null,\n    received_at: ctx.received_at ?? null,\n    source: clean('source', true),\n    name: clean('name'),\n    email: clean('email', true),\n    phone: clean('phone'),\n    company: clean('company'),\n    message: clean('message'),\n    status: 'new'\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -848,
+        -80
+      ],
+      "id": "14a51280-7b16-4c41-8713-b182f201dde2",
+      "name": "normalize lead data"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": "={{ $json.http_status }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "X-Request-Id",
+                "value": "={{ $json.request_id }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1024,
+        -112
+      ],
+      "id": "32ee0000-7788-4e81-a295-9eba6b167641",
+      "name": "respond to client"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "50dd193c-9d6f-461d-9bc4-aee1e19f1c24",
+              "name": "lead_id",
+              "value": "={{ 'LD-' + $execution.id + '-' + $itemIndex }}",
+              "type": "string"
+            },
+            {
+              "id": "f39e6b85-5ccc-4c0d-a509-4a3fad9ec1f6",
+              "name": "created_at",
+              "value": "={{ $now.toUTC().toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -128,
+        -128
+      ],
+      "id": "4c6c7780-45d1-47e6-abea-567f4f48b40a",
+      "name": "generate lead id"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify({ request_id: 'req_' + $execution.id + '_' + Math.random().toString(36).slice(2, 10), received_at: $now.toUTC().toISO(), payload: ($json.body && typeof $json.body === 'object' && !Array.isArray($json.body)) ? $json.body : null }) }}",
+        "options": {}
+      },
+      "id": "f6d27f56-8dec-4039-972a-75f1ab0c1a2e",
+      "name": "prepare request context",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1072,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dup-http",
+              "name": "http_status",
+              "type": "number",
+              "value": 200
+            },
+            {
+              "id": "dup-reqid",
+              "name": "request_id",
+              "type": "string",
+              "value": "={{ $('prepare request context').first().json.request_id }}"
+            },
+            {
+              "id": "dup-response",
+              "name": "response",
+              "type": "object",
+              "value": "={{ { status: 'duplicate', code: 'LEAD_UPDATED', request_id: $('prepare request context').first().json.request_id, lead_id: $('save lead to crm').first().json.lead_id, message: 'Lead already exists; newly supplied fields were merged.' } }}"
+            },
+            {
+              "id": "dup-logstatus",
+              "name": "log_status",
+              "type": "string",
+              "value": "duplicate"
+            },
+            {
+              "id": "dup-source",
+              "name": "log_source",
+              "type": "string",
+              "value": "={{ $('generate lead id').first().json.source }}"
+            },
+            {
+              "id": "dup-dedupe",
+              "name": "log_dedupe_key",
+              "type": "string",
+              "value": "={{ $('generate lead id').first().json.email }}"
+            },
+            {
+              "id": "dup-message",
+              "name": "log_message",
+              "type": "string",
+              "value": "=Duplicate of lead {{ $('save lead to crm').first().json.lead_id }}; fields merged"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "04acfcd6-c738-4fa9-afbb-4b0dfb9ad13e",
+      "name": "build duplicate response (200)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "new-http",
+              "name": "http_status",
+              "type": "number",
+              "value": 201
+            },
+            {
+              "id": "new-reqid",
+              "name": "request_id",
+              "type": "string",
+              "value": "={{ $('prepare request context').first().json.request_id }}"
+            },
+            {
+              "id": "new-response",
+              "name": "response",
+              "type": "object",
+              "value": "={{ { status: 'success', code: 'LEAD_CREATED', request_id: $('prepare request context').first().json.request_id, lead_id: $('generate lead id').first().json.lead_id, message: 'Lead created.' } }}"
+            },
+            {
+              "id": "new-logstatus",
+              "name": "log_status",
+              "type": "string",
+              "value": "created"
+            },
+            {
+              "id": "new-source",
+              "name": "log_source",
+              "type": "string",
+              "value": "={{ $('generate lead id').first().json.source }}"
+            },
+            {
+              "id": "new-dedupe",
+              "name": "log_dedupe_key",
+              "type": "string",
+              "value": "={{ $('generate lead id').first().json.email }}"
+            },
+            {
+              "id": "new-message",
+              "name": "log_message",
+              "type": "string",
+              "value": "=Created lead {{ $('generate lead id').first().json.lead_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d4cfa637-a85e-4655-a9b4-ae164cf8efc0",
+      "name": "build created response (201)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        848,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "val-errors",
+              "name": "errors",
+              "type": "array",
+              "value": "={{ [ ...(['website','linkedin','facebook_ads','manual','api'].includes($json.source ?? '') ? [] : [{ field: 'source', message: $json.source ? 'unsupported source: ' + $json.source : 'source is required' }]), ...($json.name ? [] : [{ field: 'name', message: 'name is required' }]), ...(!$json.email ? [{ field: 'email', message: 'email is required' }] : (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json.email) ? [] : [{ field: 'email', message: 'invalid email format' }])) ] }}"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "d412bcdd-c1c2-40e4-b919-faabb3c7477a",
+      "name": "collect validation errors",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "rej-http",
+              "name": "http_status",
+              "type": "number",
+              "value": 400
+            },
+            {
+              "id": "rej-reqid",
+              "name": "request_id",
+              "type": "string",
+              "value": "={{ $('prepare request context').first().json.request_id }}"
+            },
+            {
+              "id": "rej-response",
+              "name": "response",
+              "type": "object",
+              "value": "={{ { status: 'error', code: 'VALIDATION_FAILED', request_id: $('prepare request context').first().json.request_id, message: 'Lead rejected: invalid or incomplete lead data, or unsupported source.', errors: $json.errors ?? [] } }}"
+            },
+            {
+              "id": "rej-logstatus",
+              "name": "log_status",
+              "type": "string",
+              "value": "rejected"
+            },
+            {
+              "id": "rej-source",
+              "name": "log_source",
+              "type": "string",
+              "value": "={{ $json.source ?? '' }}"
+            },
+            {
+              "id": "rej-dedupe",
+              "name": "log_dedupe_key",
+              "type": "string",
+              "value": "={{ $json.email ?? '' }}"
+            },
+            {
+              "id": "rej-message",
+              "name": "log_message",
+              "type": "string",
+              "value": "={{ ('Validation failed: ' + ($json.errors ?? []).map(e => e.field + ' - ' + e.message).join('; ')).slice(0, 2000) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e0d1da46-bc15-4773-9e65-4b5a2150ab3a",
+      "name": "build rejected response (400)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        96,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "err-reqid",
+              "name": "request_id",
+              "type": "string",
+              "value": "={{ $('prepare request context').first().json.request_id }}"
+            },
+            {
+              "id": "err-response",
+              "name": "response",
+              "type": "object",
+              "value": "={{ { status: 'error', code: 'INTERNAL_ERROR', request_id: $('prepare request context').first().json.request_id, message: 'The lead could not be processed. Quote the request_id when reporting this issue.' } }}"
+            },
+            {
+              "id": "err-node",
+              "name": "failed_node",
+              "type": "string",
+              "value": "={{ $prevNode.name }}"
+            },
+            {
+              "id": "err-detail",
+              "name": "error_detail",
+              "type": "string",
+              "value": "={{ String(typeof $json.error === 'string' ? $json.error : ($json.error?.message ?? 'Unknown error')).slice(0, 1500) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d2453288-9264-415f-8dd0-c9089c5008e6",
+      "name": "build error response (500)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        768,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.response) }}",
+        "options": {
+          "responseCode": 500,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "X-Request-Id",
+                "value": "={{ $json.request_id }}"
+              }
+            ]
+          }
+        }
+      },
+      "id": "a7c0e994-c2db-4a0a-9007-c30b955524d9",
+      "name": "respond with error (500)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1024,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "errorMessage": "=request_id={{ $json.request_id }}; failed_node={{ $json.failed_node }}; error={{ $json.error_detail }}"
+      },
+      "id": "6feb0ce5-c870-412a-9c5d-b62a9f87b305",
+      "name": "raise error for error handler",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## WF1 - Lead intake\nPOST /webhook/lead-incoming with Header Auth (credential **Lead API Auth**).\nBody: source*, name*, email*, phone, company, message.\nAllowed sources: website, linkedin, facebook_ads, manual, api.\n\nResponses (JSON, all carry request_id + X-Request-Id header):\n**201** created, **200** duplicate merged, **400** rejected, **500** internal error.\nEvery 200/201/400 outcome is logged to **lead_log**.",
+        "height": 260,
+        "width": 560,
+        "color": 7
+      },
+      "id": "0cade727-8f64-44a1-95b6-619e86ce8cff",
+      "name": "note overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1712,
+        -528
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Normalize, then validate\nRequest gets a request_id and UTC received_at. JavaScript normalization is null-safe (this instance has no Python runner): trims every field, lowercases source + email, turns empty values into null. Only then are source and name/email checked, so 'Website ' or ' A@B.com' are accepted. Any failure goes to the 400 path with a list of errors.",
+        "height": 120,
+        "width": 720,
+        "color": 5
+      },
+      "id": "c921bced-2d8e-4504-a263-6fc7d59660d6",
+      "name": "note normalize and validate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Save to CRM\nThe lead goes to the CRM (POST /api/v1/leads). The CRM merges duplicates by lowercased email: on a repeat it fills only empty details and keeps the open deal (200, duplicate); otherwise it opens a new deal in New (201). The same lead_id is never saved twice. If the CRM call fails, the client gets 500 and Lead Error Handler logs it.\nCRM address: http://app:8000 (the app container on the server's Docker network).",
+        "height": 180,
+        "width": 680,
+        "color": 3
+      },
+      "id": "b56a7767-ec5d-4d5a-9ee8-c295a5ea09f6",
+      "name": "note dedupe",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        48,
+        -480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### Error handling\nA failed lookup/insert/update returns a structured 500 (no internal details), then 'raise error for error handler' fails the run so **Lead Error Handler** logs it to lead_log (production runs only).\n'log lead outcome' runs after the response and continues on failure, so a logging error can never send a second response.",
+        "height": 140,
+        "width": 680,
+        "color": 2
+      },
+      "id": "2232c8e9-9e03-4416-ba19-ffb3a8cf304f",
+      "name": "note errors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        720,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "created-path-ran",
+              "leftValue": "={{ $('build created response (201)').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "791bd3f6-24bf-4ad0-b13d-8c461b2f55b0",
+      "name": "is lead newly created?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1472,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "zQzzXWN2F2VAO2qf",
+          "cachedResultName": "WF2_lead qualification"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('generate lead id').first().json.lead_id }}",
+            "request_id": "={{ $('prepare request context').first().json.request_id }}",
+            "contact_id": "={{ $('save lead to crm').first().json.contact_id }}",
+            "deal_id": "={{ $('save lead to crm').first().json.deal_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "contact_id",
+              "displayName": "contact_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "deal_id",
+              "displayName": "deal_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "2fd058c7-3e7c-4d07-b6d6-9c681f002166",
+      "name": "start lead qualification",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1696,
+        -128
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "### Hand off to WF2\nOnly when the 201 (new lead) path ran: starts **WF2_lead qualification** with lead_id + request_id, without waiting. Runs after the response is sent, so it never delays or changes the reply; a failure here is ignored by WF1.",
+        "height": 200,
+        "width": 460,
+        "color": 4
+      },
+      "id": "b9910e5c-e5e8-4a00-ba00-85d6e3c66afe",
+      "name": "note qualification handoff",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        -400
+      ]
+    },
+    {
+      "id": "305cd805-6e51-41b2-a965-005d1cafe3dd",
+      "name": "save lead to crm",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        96,
+        -128
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:8000/api/v1/leads",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ source: $json.source, name: $json.name ?? '', email: $json.email, phone: $json.phone ?? '', company: $json.company ?? '', message: $json.message ?? '', lead_id: $json.lead_id, request_id: $('prepare request context').first().json.request_id }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "WGHPRbortKIrn7ni",
+          "name": "authorization"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "8d90c34a-81f7-41f5-8cdf-d6b1f4256576",
+      "name": "is new lead in crm?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        -128
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "crm-created",
+              "leftValue": "={{ $json.created === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "343375f3-257f-4e58-8ae8-679ecc16caa3",
+      "name": "log lead outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1248,
+        -112
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:8000/api/v1/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ request_id: $json.request_id || '', workflow: 'WF1', status: $json.log_status, http_status: $json.http_status, message: String($json.log_message || '').slice(0, 2000), n8n_execution_id: String($execution.id), details: { source: $json.log_source || '', email: $json.log_dedupe_key || '' } }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "WGHPRbortKIrn7ni",
+          "name": "authorization"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "identify lead source": {
+      "main": [
+        [
+          {
+            "node": "validate lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "validate lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "validate lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "validate lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "validate lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "collect validation errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "receive new lead": {
+      "main": [
+        [
+          {
+            "node": "prepare request context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare request context": {
+      "main": [
+        [
+          {
+            "node": "normalize lead data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "normalize lead data": {
+      "main": [
+        [
+          {
+            "node": "identify lead source",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "validate lead": {
+      "main": [
+        [
+          {
+            "node": "generate lead id",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "collect validation errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build duplicate response (200)": {
+      "main": [
+        [
+          {
+            "node": "respond to client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build created response (201)": {
+      "main": [
+        [
+          {
+            "node": "respond to client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "collect validation errors": {
+      "main": [
+        [
+          {
+            "node": "build rejected response (400)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build rejected response (400)": {
+      "main": [
+        [
+          {
+            "node": "respond to client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build error response (500)": {
+      "main": [
+        [
+          {
+            "node": "respond with error (500)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "respond with error (500)": {
+      "main": [
+        [
+          {
+            "node": "raise error for error handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is lead newly created?": {
+      "main": [
+        [
+          {
+            "node": "start lead qualification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "generate lead id": {
+      "main": [
+        [
+          {
+            "node": "save lead to crm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save lead to crm": {
+      "main": [
+        [
+          {
+            "node": "is new lead in crm?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "build error response (500)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "is new lead in crm?": {
+      "main": [
+        [
+          {
+            "node": "build created response (201)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "build duplicate response (200)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "respond to client": {
+      "main": [
+        [
+          {
+            "node": "log lead outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "log lead outcome": {
+      "main": [
+        [
+          {
+            "node": "is lead newly created?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "errorWorkflow": "ykQRGCt6VEln2r6o"
+  },
+  "active": false
+}

@@ -1,0 +1,604 @@
+{
+  "id": "gaZKIvM3vHuvmN4m",
+  "name": "WF3_lead assignment",
+  "description": "Called by WF2 with the qualified lead. Upserts it into the 'Lead Automation - Leads' Google Sheet by lead_id, creates a follow-up task in the CRM and logs to the CRM event log.",
+  "nodes": [
+    {
+      "id": "24b02174-ab34-469e-8a5e-7ec4a8f0f077",
+      "name": "assignment trigger",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "46ab4bcc-753f-4bb5-9aa5-b393ada8f73f",
+      "name": "note overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -400
+      ],
+      "parameters": {
+        "content": "## WF3 - Lead assignment\nCalled by WF2 with the qualified lead (contact_id, deal_id, lead_tier hot / warm / cold / unscored, request_id). Single owner, no notifications. **Do not run it by hand from the editor:** it has no input then, and `has lead id?` stops it on purpose. Test it by sending a lead to WF1.\n1. **prepare sheet row** - picks the columns and sets follow_up: hot = contact within 24h, warm = contact this week, cold = nurture, unscored = needs review.\n2. **create follow-up task** - CRM task: hot due in 24h, warm in 3 days, cold in 14 days, unscored = review in 24h. The CRM never adds the same open task twice. Runs first, so a Google login problem cannot block it.\n3. **add lead to sheet** - upsert by lead_id into *Lead Automation - Leads* / Leads (RAW values). Columns my_status, next_follow_up and notes are yours and never overwritten.\n4. **log assignment outcome** - CRM event log. Failures in steps 2-3 go to **raise error for error handler**, so **Lead Error Handler** logs them with the request_id.\nCRM address: http://app:8000 (the app container on the server's Docker network).",
+        "color": 7,
+        "width": 900,
+        "height": 340
+      }
+    },
+    {
+      "id": "0d7d856d-ae2e-4c16-aa91-3a877721438c",
+      "name": "prepare sheet row",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r-lead",
+              "name": "lead_id",
+              "type": "string",
+              "value": "={{ $json.lead_id ?? '' }}"
+            },
+            {
+              "id": "r-contact",
+              "name": "contact_id",
+              "type": "string",
+              "value": "={{ $json.contact_id ?? '' }}"
+            },
+            {
+              "id": "r-deal",
+              "name": "deal_id",
+              "type": "string",
+              "value": "={{ $json.deal_id ?? '' }}"
+            },
+            {
+              "id": "r-recv",
+              "name": "received_at",
+              "type": "string",
+              "value": "={{ $json.created_at ?? '' }}"
+            },
+            {
+              "id": "r-name",
+              "name": "name",
+              "type": "string",
+              "value": "={{ $json.name ?? '' }}"
+            },
+            {
+              "id": "r-email",
+              "name": "email",
+              "type": "string",
+              "value": "={{ $json.email ?? '' }}"
+            },
+            {
+              "id": "r-phone",
+              "name": "phone",
+              "type": "string",
+              "value": "={{ $json.phone ?? '' }}"
+            },
+            {
+              "id": "r-company",
+              "name": "company",
+              "type": "string",
+              "value": "={{ $json.company ?? '' }}"
+            },
+            {
+              "id": "r-source",
+              "name": "source",
+              "type": "string",
+              "value": "={{ $json.source ?? '' }}"
+            },
+            {
+              "id": "r-message",
+              "name": "message",
+              "type": "string",
+              "value": "={{ String($json.message ?? '').slice(0, 2000) }}"
+            },
+            {
+              "id": "r-score",
+              "name": "lead_score",
+              "type": "string",
+              "value": "={{ $json.lead_score === null || $json.lead_score === undefined ? '' : String($json.lead_score) }}"
+            },
+            {
+              "id": "r-tier",
+              "name": "lead_tier",
+              "type": "string",
+              "value": "={{ $json.lead_tier ?? 'unscored' }}"
+            },
+            {
+              "id": "r-follow",
+              "name": "follow_up",
+              "type": "string",
+              "value": "={{ ({ hot: 'contact within 24h', warm: 'contact this week', cold: 'nurture' })[$json.lead_tier] ?? 'needs review' }}"
+            },
+            {
+              "id": "r-action",
+              "name": "recommended_action",
+              "type": "string",
+              "value": "={{ $json.recommended_action ?? '' }}"
+            },
+            {
+              "id": "r-summary",
+              "name": "ai_summary",
+              "type": "string",
+              "value": "={{ $json.qualification_summary ?? '' }}"
+            },
+            {
+              "id": "r-req",
+              "name": "requirements",
+              "type": "string",
+              "value": "={{ (() => { try { const d = JSON.parse($json.qualification_details || '{}'); return Array.isArray(d.requirements) ? d.requirements.join('; ') : ''; } catch (e) { return ''; } })() }}"
+            },
+            {
+              "id": "r-reqid",
+              "name": "request_id",
+              "type": "string",
+              "value": "={{ $json.request_id ?? '' }}"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7b3347a3-3905-4e7d-8408-0d0d01b2a88b",
+      "name": "add lead to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        940,
+        -20
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "cachedResultName": "Lead Automation - Leads"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": 891291007,
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "lead_id"
+          ],
+          "value": {
+            "lead_id": "={{ $json.lead_id }}",
+            "received_at": "={{ $json.received_at }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "company": "={{ $json.company }}",
+            "source": "={{ $json.source }}",
+            "message": "={{ $json.message }}",
+            "lead_score": "={{ $json.lead_score }}",
+            "lead_tier": "={{ $json.lead_tier }}",
+            "follow_up": "={{ $json.follow_up }}",
+            "recommended_action": "={{ $json.recommended_action }}",
+            "ai_summary": "={{ $json.ai_summary }}",
+            "requirements": "={{ $json.requirements }}"
+          },
+          "schema": [
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_score",
+              "displayName": "lead_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_tier",
+              "displayName": "lead_tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "follow_up",
+              "displayName": "follow_up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommended_action",
+              "displayName": "recommended_action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ai_summary",
+              "displayName": "ai_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "requirements",
+              "displayName": "requirements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "my_status",
+              "displayName": "my_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "next_follow_up",
+              "displayName": "next_follow_up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "notes",
+              "displayName": "notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oJSgXrCRJkeXkvks",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "0733a66e-5c2d-47de-b18b-1bfd5793e434",
+      "name": "raise error for error handler",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        240
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "=request_id={{ $('prepare sheet row').first().json.request_id }}; failed_node={{ $prevNode.name }}; lead_id={{ $('prepare sheet row').first().json.lead_id }}; error={{ String(typeof $json.error === 'string' ? $json.error : ($json.error?.message ?? 'Unknown error')).slice(0, 1500) }}"
+      }
+    },
+    {
+      "id": "de3b8c5b-2952-4ac2-b84e-b3d651f9335f",
+      "name": "has lead id?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "has-lead-id",
+              "leftValue": "={{ $json.lead_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "68fe07a8-824c-43d5-8c76-e523d8ca6aef",
+      "name": "reject missing lead",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        700,
+        240
+      ],
+      "parameters": {
+        "errorType": "errorMessage",
+        "errorMessage": "=request_id={{ $json.request_id }}; failed_node=has lead id?; lead_id=; error=WF3 received no lead_id. WF3 only works when WF2 sends it a lead; a manual run from the editor has no input, so nothing was written."
+      }
+    },
+    {
+      "id": "ff87eb36-2aa8-4946-83a0-6b37e18eaf99",
+      "name": "create follow-up task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        700,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:8000/api/v1/tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const r = $('prepare sheet row').first().json; const who = r.name || r.email; const plan = { hot: ['Call ' + who + ' (hot lead)', 24], warm: ['Contact ' + who + ' this week', 72], cold: ['Nurture ' + who, 336], unscored: ['Review lead ' + who + ' (AI could not score)', 24] }; const [title, hours] = plan[r.lead_tier] || plan.unscored; return JSON.stringify({ contact_id: r.contact_id, deal_id: r.deal_id || null, title: title.slice(0, 300), due_at: $now.plus({ hours }).toUTC().toISO(), request_id: r.request_id }); })() }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "WGHPRbortKIrn7ni",
+          "name": "authorization"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "e987ef32-e3d8-4f70-ba2e-1c4bd3db32c6",
+      "name": "log assignment outcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1180,
+        -20
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:8000/api/v1/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const r = $('prepare sheet row').first().json; return JSON.stringify({ request_id: r.request_id, workflow: 'WF3', status: 'assigned', message: ('Lead ' + r.lead_id + ' follow-up task set and added to sheet (tier=' + r.lead_tier + ', follow_up=' + r.follow_up + ')').slice(0, 2000), n8n_execution_id: String($execution.id), details: { lead_id: r.lead_id, contact_id: r.contact_id, task_id: $('create follow-up task').first().json.task_id ?? null } }); })() }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "WGHPRbortKIrn7ni",
+          "name": "authorization"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "assignment trigger": {
+      "main": [
+        [
+          {
+            "node": "prepare sheet row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "add lead to sheet": {
+      "main": [
+        [
+          {
+            "node": "log assignment outcome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "raise error for error handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "prepare sheet row": {
+      "main": [
+        [
+          {
+            "node": "has lead id?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "has lead id?": {
+      "main": [
+        [
+          {
+            "node": "create follow-up task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "reject missing lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "create follow-up task": {
+      "main": [
+        [
+          {
+            "node": "add lead to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "raise error for error handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "ykQRGCt6VEln2r6o",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "active": false
+}

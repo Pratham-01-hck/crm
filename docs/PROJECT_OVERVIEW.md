@@ -1,7 +1,8 @@
 # Project overview: CRM with AI lead scoring
 
-*Status as of 15 December 2026: build steps 1 to 4 of 7 are complete. The system runs end to end on a
-local machine; going online (step 7) is next.*
+*Status as of 15 December 2026: build steps 1 to 4 of 7 are complete. Step 7, going online, is
+prepared and rehearsed: the server setup, n8n workflow export, backups and a step-by-step
+[deploy guide](DEPLOY.md). It goes live once the server is created.*
 
 ## In one paragraph
 
@@ -106,9 +107,10 @@ Leads are never typed in by hand unless the owner wants to; they arrive on their
 | Step 3: API and retargeting | `/api/v1` with hashed bearer tokens, idempotent writes and one response format; all four n8n workflows moved from n8n tables to the CRM and verified with live test leads |
 | Portfolio polish | Demo workspace with 14 fictional leads, light and dark screenshots, README with diagrams |
 | Step 4: main screens | Deal page with the score breakdown, drag-and-drop board, contacts with live search, tasks, activity feed with the automation log, New deal form |
+| Step 7: server prepared | HTTPS with Caddy, the workflows exported to the repo, a script that sets up n8n on a fresh server, a public demo login reset nightly, backup and restore scripts; the whole setup rehearsed on an empty copy |
 
 **By the numbers:** 4 n8n workflows · 6 API endpoints · 12 database tables · 9 screens ·
-61 automated tests · light and dark mode.
+67 automated tests · light and dark mode.
 
 ### Engineering decisions worth noting
 
@@ -126,7 +128,7 @@ Leads are never typed in by hand unless the owner wants to; they arrive on their
 
 ## Limits today
 
-- It runs on a local machine, so outside lead sources cannot reach it yet (step 7).
+- Until the server is created, it runs on a local machine, so outside lead sources cannot reach it yet.
 - Replies by email are not yet attached to contacts (step 5).
 - Price range and ideal customer are not yet editable on screen; until a price range is set, any stated
   budget counts as *medium* (step 6).
@@ -136,7 +138,7 @@ Leads are never typed in by hand unless the owner wants to; they arrive on their
 
 | Step | What it adds |
 |---|---|
-| 7. Go online | A free Oracle Cloud server with HTTPS and nightly backups; real leads flow in, plus a live demo link |
+| 7. Go online | Create the Oracle Cloud server and follow [DEPLOY.md](DEPLOY.md); real leads flow in, plus a live demo link |
 | 6. Settings and tools | Price range, ideal customer profile, API tokens, rescoring after price changes, data export |
 | 5. Gmail sync | A fourth workflow logs replies on the lead's timeline and moves the deal to *Replied* |
 

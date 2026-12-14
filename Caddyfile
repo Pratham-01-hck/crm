@@ -1,5 +1,14 @@
 {$CRM_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
 	# Incoming leads (WF1) go to n8n; nothing else of n8n is public.
+	# n8n's test URLs (/webhook-test/*) are deliberately not exposed.
 	handle /webhook/* {
 		reverse_proxy n8n:5678
 	}

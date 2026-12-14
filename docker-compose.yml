@@ -33,17 +33,31 @@ services:
 
   # --- Server only (profile "server"). Locally you keep your existing n8n. ---
   n8n:
-    image: n8nio/n8n:latest
+    # Same major version the workflows in n8n/workflows were exported from.
+    image: n8nio/n8n:2.41.4
     profiles: ["server"]
     restart: unless-stopped
     environment:
       N8N_HOST: ${CRM_DOMAIN}
       N8N_PROTOCOL: https
       WEBHOOK_URL: https://${CRM_DOMAIN}/
+      # The editor is opened through an SSH tunnel on your PC's port 5679 (5678 is
+      # left for a local n8n), so Google sign-in for credentials returns to
+      # http://localhost:5679/rest/oauth2-credential/callback.
+      N8N_EDITOR_BASE_URL: http://localhost:5679/
+      N8N_PROXY_HOPS: 1
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
-      GENERIC_TIMEZONE: UTC
+      GENERIC_TIMEZONE: ${CRM_TIME_ZONE:-UTC}
+      TZ: ${CRM_TIME_ZONE:-UTC}
+      # Editor only through the SSH tunnel (plain http on localhost).
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 336
     volumes:
       - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
     ports:
       # Editor only reachable through an SSH tunnel, never from the internet.
       - "127.0.0.1:5678:5678"

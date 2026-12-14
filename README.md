@@ -110,7 +110,7 @@ marked *unscored* and gets a review task. The model is told to use only the text
   creating the same contact is retried once, and n8n retries cannot create duplicate rows.
 - **Workspace isolation.** All data models share a base model. Its manager filters by workspace, and its
   `save()` refuses a link to another workspace's record.
-- **Tests.** 61 tests cover the API contract, dedupe and replay, workspace separation, every screen,
+- **Tests.** 67 tests cover the API contract, dedupe and replay, workspace separation, every screen,
   stage moves, tasks and the lead import.
 - **Server-rendered UI.** Django templates with [HTMX](https://htmx.org) for live search and ticking off
   tasks, plus about 100 lines of plain JavaScript for drag and drop. There is no build step.
@@ -140,13 +140,18 @@ docker compose down                                                # stop (data 
 
 ## Deploy (single server)
 
+One small server runs everything: Caddy (HTTPS), the CRM, n8n and Postgres. Only ports 80 and 443 are
+public. The n8n editor is reached through an SSH tunnel.
+
 ```sh
-# .env: DJANGO_DEBUG=0, CRM_ALLOW_SIGNUP=0, CRM_DOMAIN, DJANGO_ALLOWED_HOSTS,
-#       DJANGO_CSRF_TRUSTED_ORIGINS=https://<domain>, N8N_ENCRYPTION_KEY
 docker compose -f docker-compose.yml --profile server up -d --build
+docker compose -f docker-compose.yml exec app python manage.py issue_token   # key for n8n
+sh scripts/setup_n8n.sh        # n8n credentials + import and publish the workflows
 ```
 
-The `server` profile adds n8n and Caddy. Caddy gets the HTTPS certificate automatically.
+**[docs/DEPLOY.md](docs/DEPLOY.md)** is the full guide for a free Oracle Cloud server with a DuckDNS
+subdomain. It also covers the nightly backups (`scripts/backup.sh`), the demo reset and updating. The
+workflows themselves live in [`n8n/workflows/`](n8n/workflows), cleaned of secrets and personal IDs.
 
 ## Project layout
 
@@ -163,7 +168,9 @@ app/
   templates/    server-rendered HTML (HTMX)
   static/       CSS and the drag-and-drop script
   tests/
-docs/screenshots/
+n8n/workflows/  WF1-WF3 and the error handler, ready to import
+scripts/        n8n setup, backup, restore, demo reset
+docs/           project overview, deploy guide, screenshots
 ```
 
 ## Roadmap
@@ -171,4 +178,3 @@ docs/screenshots/
 - Settings: your price range, ideal customer profile and API tokens
 - Gmail sync: replies are logged on the contact's timeline and move the deal to *Replied*
 - CSV export and rescoring after pricing changes
-- Public deployment

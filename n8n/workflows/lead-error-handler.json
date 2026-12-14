@@ -1,0 +1,153 @@
+{
+  "id": "ykQRGCt6VEln2r6o",
+  "name": "Lead Error Handler",
+  "description": "Error workflow for WF1-WF3: extracts workflow, execution id, failed node, error message, request_id and UTC timestamp, and logs a status=error entry to the CRM event log.",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "cb7a4697-7aef-48e2-b33b-40b6bab924ed",
+      "name": "on workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "workflow-id",
+              "name": "workflow_id",
+              "type": "string",
+              "value": "={{ $json.workflow?.id != null ? String($json.workflow.id) : \"unknown\" }}"
+            },
+            {
+              "id": "workflow-name",
+              "name": "workflow_name",
+              "type": "string",
+              "value": "={{ $json.workflow?.name ?? \"unknown workflow\" }}"
+            },
+            {
+              "id": "execution-id",
+              "name": "execution_id",
+              "type": "string",
+              "value": "={{ $json.execution?.id != null ? String($json.execution.id) : \"unknown\" }}"
+            },
+            {
+              "id": "failed-node",
+              "name": "failed_node",
+              "type": "string",
+              "value": "={{ $json.execution?.error?.node?.name ?? $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name ?? \"unknown\" }}"
+            },
+            {
+              "id": "error-message",
+              "name": "error_message",
+              "type": "string",
+              "value": "={{ String($json.execution?.error?.message ?? $json.trigger?.error?.message ?? \"Unknown error\").slice(0, 2000) }}"
+            },
+            {
+              "id": "request-id",
+              "name": "request_id",
+              "type": "string",
+              "value": "={{ (String($json.execution?.error?.message ?? \"\").match(/request_id=([^;\\s]+)/) || [])[1] ?? \"\" }}"
+            },
+            {
+              "id": "error-timestamp",
+              "name": "error_timestamp",
+              "type": "string",
+              "value": "={{ (($json.execution?.error?.timestamp ?? $json.trigger?.error?.timestamp) ? DateTime.fromMillis(Number($json.execution?.error?.timestamp ?? $json.trigger?.error?.timestamp)).toUTC().toISO() : null) || $now.toUTC().toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0f7b5453-e844-43c3-a63a-1f3872b0fa1b",
+      "name": "extract error details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Lead Error Handler\nError workflow for WF1, WF2 and WF3 (production executions only).\n\nExtracts workflow, execution id, failed node, error message and UTC timestamp, then writes a status=error, http_status=500 entry to the **CRM event log** (POST /api/v1/events).\n\nrequest_id is parsed from the error message (\"request_id=...\"); it is empty for uncaught errors.",
+        "height": 304,
+        "color": 7
+      },
+      "id": "40d34918-480f-486d-b233-5e2cc91f9558",
+      "name": "Sticky Note 608e6c93",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -288,
+        224
+      ]
+    },
+    {
+      "id": "3e29a248-7ee1-4dee-b15e-a493fcdace83",
+      "name": "log error to crm",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        304
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://app:8000/api/v1/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ request_id: $json.request_id || '', workflow: String($json.workflow_name).slice(0, 100), status: 'error', http_status: 500, message: ('Node \\'' + $json.failed_node + '\\' failed: ' + $json.error_message).slice(0, 2000), n8n_execution_id: $json.execution_id, details: { workflow_id: $json.workflow_id, failed_node: $json.failed_node, error_at: $json.error_timestamp } }) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "WGHPRbortKIrn7ni",
+          "name": "authorization"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "on workflow error": {
+      "main": [
+        [
+          {
+            "node": "extract error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extract error details": {
+      "main": [
+        [
+          {
+            "node": "log error to crm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "active": false
+}

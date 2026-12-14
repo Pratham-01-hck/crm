@@ -197,3 +197,25 @@ class ContactsAndActivityTests(ScreenTestCase):
         page = self.client.get(reverse("activity"), {"tab": "automation"})
         self.assertContains(page, "mine")
         self.assertNotContains(page, "theirs")
+
+
+class DemoLoginTests(TestCase):
+    def setUp(self):
+        User.objects.create_user("demo@example.com", PASSWORD, name="Alex Rivera")
+
+    def test_hidden_and_404_when_not_configured(self):
+        self.assertNotContains(self.client.get(reverse("login")), "Try the live demo")
+        self.assertEqual(self.client.post(reverse("demo-login")).status_code, 404)
+
+    def test_button_logs_into_demo(self):
+        with self.settings(CRM_DEMO_EMAIL="demo@example.com", CRM_DEMO_PASSWORD=PASSWORD):
+            self.assertContains(self.client.get(reverse("login")), "Try the live demo")
+            self.assertEqual(self.client.get(reverse("demo-login")).status_code, 405)
+            r = self.client.post(reverse("demo-login"))
+            self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+            self.assertEqual(self.client.session["_auth_user_id"], str(User.objects.get(email="demo@example.com").pk))
+
+    def test_wrong_password_is_404_not_login(self):
+        with self.settings(CRM_DEMO_EMAIL="demo@example.com", CRM_DEMO_PASSWORD="wrong-password-123"):
+            self.assertEqual(self.client.post(reverse("demo-login")).status_code, 404)
+            self.assertNotIn("_auth_user_id", self.client.session)

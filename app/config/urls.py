@@ -25,6 +25,7 @@ urlpatterns = [
     path("login/", auth_views.LoginView.as_view(redirect_authenticated_user=True), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("signup/", account_views.signup, name="signup"),
+    path("demo/", account_views.demo_login, name="demo-login"),
     path("admin/", admin.site.urls),
     path("api/v1/", include("api.urls")),
 ]

@@ -275,6 +275,8 @@ body.auth { min-height: 100vh; }
   color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent);
   border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
 }
+.demo-login { margin-top: 1.5rem; padding: 1rem 1.1rem; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface-2, transparent); }
+.demo-login p { margin: 0 0 .75rem; font-size: .88rem; color: var(--text-2); }
 .switch { margin-top: 1.5rem; text-align: center; color: var(--text-2); font-size: .9rem; }
 .form .btn-block { margin-top: .4rem; }
 
