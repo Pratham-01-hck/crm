@@ -1,0 +1,13 @@
+{% extends "auth_base.html" %}
+{% block title %}Log in · {{ brand_name }}{% endblock %}
+{% block auth_card %}
+<h2>Welcome back</h2>
+<p class="muted">Log in to your workspace.</p>
+<form method="post" class="form">
+  {% csrf_token %}
+  {% include "partials/form_fields.html" %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit" class="btn btn-primary btn-block">Log in</button>
+</form>
+{% if allow_signup %}<p class="switch">New here? <a href="{% url 'signup' %}">Create a workspace</a></p>{% endif %}
+{% endblock %}

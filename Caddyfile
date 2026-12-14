@@ -1,0 +1,11 @@
+{$CRM_DOMAIN} {
+	# Incoming leads (WF1) go to n8n; nothing else of n8n is public.
+	handle /webhook/* {
+		reverse_proxy n8n:5678
+	}
+
+	# Everything else is the CRM web app.
+	handle {
+		reverse_proxy app:8000
+	}
+}

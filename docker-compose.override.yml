@@ -1,0 +1,6 @@
+# Local development only: mounts the code so changes reload without a rebuild.
+# Not used on the server (it runs with -f docker-compose.yml).
+services:
+  app:
+    volumes:
+      - ./app:/app

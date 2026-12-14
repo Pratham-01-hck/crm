@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+app/staticfiles/
+.venv/
+.idea/
+.vscode/
+*.sqlite3
+backups/

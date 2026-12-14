@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block body_class %}auth{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <section class="auth-hero">
+    <div class="hero-glow"></div>
+    {% include "partials/logo.html" %}
+    <div class="hero-copy">
+      <h1>Every lead scored, tracked and followed up.</h1>
+      <p>Leads arrive on their own, AI tells you who is worth a call, and every reply lands on the right contact.</p>
+      <ul class="hero-points">
+        <li><span class="dot dot-a"></span>AI scores every new lead in seconds</li>
+        <li><span class="dot dot-b"></span>Gmail replies logged automatically</li>
+        <li><span class="dot dot-c"></span>Your whole pipeline on one board</li>
+      </ul>
+    </div>
+
+    <div class="hero-preview" aria-hidden="true">
+      <div class="preview-card">
+        <div class="preview-top">
+          <span class="avatar avatar-sm">P</span>
+          <div><strong>Priya Sharma</strong><small>Founder, Bloom Coaching</small></div>
+          <span class="tier tier-hot">Hot · 86</span>
+        </div>
+        <div class="preview-line">Wants a LinkedIn personal brand. Budget fits.</div>
+        <div class="preview-foot"><span class="stage-chip">Call booked</span><span>Follow up tomorrow</span></div>
+      </div>
+      <div class="preview-card preview-back">
+        <div class="preview-top">
+          <span class="avatar avatar-sm">M</span>
+          <div><strong>Marco Diaz</strong><small>Cold email agency</small></div>
+          <span class="tier tier-warm">Warm · 72</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      {% block auth_card %}{% endblock %}
+    </div>
+  </section>
+</div>
+{% endblock %}

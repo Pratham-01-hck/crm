@@ -1,0 +1,10 @@
+{% if form.non_field_errors %}<div class="alert">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+{% for field in form %}
+<div class="field{% if field.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% if field.errors %}<div class="field-error">{{ field.errors|join:" " }}</div>
+  {% elif field.name == "workspace_name" %}<div class="field-hint">Your business name. You can change it later.</div>
+  {% elif field.name == "password1" %}<div class="field-hint">At least 10 characters.</div>{% endif %}
+</div>
+{% endfor %}

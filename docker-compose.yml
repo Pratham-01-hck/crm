@@ -1,0 +1,72 @@
+# Base services. Locally, docker-compose.override.yml is merged in automatically
+# (live code reload). On the Oracle server run:
+#   docker compose -f docker-compose.yml --profile server up -d
+name: crm
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: ./app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  # --- Server only (profile "server"). Locally you keep your existing n8n. ---
+  n8n:
+    image: n8nio/n8n:latest
+    profiles: ["server"]
+    restart: unless-stopped
+    environment:
+      N8N_HOST: ${CRM_DOMAIN}
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://${CRM_DOMAIN}/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      GENERIC_TIMEZONE: UTC
+    volumes:
+      - n8n_data:/home/node/.n8n
+    ports:
+      # Editor only reachable through an SSH tunnel, never from the internet.
+      - "127.0.0.1:5678:5678"
+
+  caddy:
+    image: caddy:2
+    profiles: ["server"]
+    restart: unless-stopped
+    environment:
+      CRM_DOMAIN: ${CRM_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+      - n8n
+
+volumes:
+  pgdata:
+  n8n_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,12 @@
+{% extends "auth_base.html" %}
+{% block title %}Sign up · {{ brand_name }}{% endblock %}
+{% block auth_card %}
+<h2>Create your workspace</h2>
+<p class="muted">Takes less than a minute.</p>
+<form method="post" class="form">
+  {% csrf_token %}
+  {% include "partials/form_fields.html" %}
+  <button type="submit" class="btn btn-primary btn-block">Create workspace</button>
+</form>
+<p class="switch">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% endblock %}
