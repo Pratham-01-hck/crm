@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import uuid
 
 from django.conf import settings
@@ -76,3 +78,55 @@ class WorkspaceScopedModel(models.Model):
 
     class Meta:
         abstract = True
+
+    def check_same_workspace(self):
+        """Refuse links to rows of another workspace (e.g. a deal in workspace A
+        pointing at a contact in workspace B)."""
+        for field in self._meta.concrete_fields:
+            if not field.is_relation or field.name == "workspace":
+                continue
+            if not issubclass(field.related_model, WorkspaceScopedModel):
+                continue
+            related = getattr(self, field.name, None)
+            if related is not None and related.workspace_id != self.workspace_id:
+                raise ValueError(
+                    f"{self._meta.label}.{field.name} points to another workspace."
+                )
+
+    def save(self, *args, **kwargs):
+        self.check_same_workspace()
+        super().save(*args, **kwargs)
+
+
+class ApiToken(WorkspaceScopedModel):
+    """Key n8n uses to call the CRM API. Only a hash is stored; the raw token
+    is shown once when created."""
+
+    PREFIX = "crm_"
+
+    name = models.CharField(max_length=100)
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    token_hint = models.CharField(max_length=12, editable=False, help_text="First characters, to recognise the token.")
+    last_used_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.token_hint}…)"
+
+    @staticmethod
+    def hash(raw):
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+    @classmethod
+    def issue(cls, workspace, name):
+        raw = cls.PREFIX + secrets.token_urlsafe(32)
+        token = cls.objects.create(
+            workspace=workspace, name=name, token_hash=cls.hash(raw), token_hint=raw[:10]
+        )
+        return token, raw
+
+    @classmethod
+    def find_active(cls, raw):
+        return cls.objects.select_related("workspace").filter(
+            token_hash=cls.hash(raw), revoked_at__isnull=True
+        ).first()
